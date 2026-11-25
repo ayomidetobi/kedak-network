@@ -1198,7 +1198,7 @@
 }
 
 .pp {
-  --pp-avatar: 88px;
+  --pp-avatar: 80px;
   --pp-tile: 66px;
   --profile-accent-text: color-mix(in srgb, var(--profile-accent) 80%, var(--kedak-text));
   --pp-soft: color-mix(in srgb, var(--kedak-text) 4%, var(--kedak-surface));
@@ -1219,6 +1219,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 14px 0;
+  margin-bottom: 12px;
 }
 
 .pp-top-label {
@@ -1515,14 +1516,14 @@
 }
 
 .pp-hero-qr {
-  width: 40px;
-  height: 40px;
+  width: 34px;
+  height: 34px;
   display: grid;
   place-items: center;
   margin-bottom: 8px;
   padding: 0;
   border-radius: 12px;
-  font-size: 18px;
+  font-size: 16px;
   cursor: pointer;
   transition:
     transform 0.15s ease,
@@ -1548,7 +1549,7 @@
   max-width: 100%;
   margin: 0;
   color: var(--bc-fg);
-  font-size: 28px;
+  font-size: 22px;
   font-weight: 700;
   line-height: 1.12;
   letter-spacing: -0.02em;
@@ -1562,14 +1563,14 @@
   gap: 7px;
   margin: 2px 0 0;
   color: var(--bc-muted);
-  font-size: 15px;
+  font-size: 13.5px;
   line-height: 1.45;
 }
 
 .pp-hero-meta .pi {
   flex: none;
   color: var(--bc-faint);
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .pp-hero-meta span {
@@ -2090,7 +2091,7 @@
 
 /* Editor preview (inside the phone frame): compact */
 .pp.is-phone {
-  --pp-avatar: 68px;
+  --pp-avatar: 64px;
   --pp-tile: 56px;
   padding: 0 14px;
 }
@@ -2114,14 +2115,18 @@
 }
 
 .pp.is-phone .pp-hero-name {
-  font-size: 22px;
+  font-size: 18px;
 }
 
 .pp.is-phone .pp-hero-qr {
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   margin-bottom: 6px;
-  font-size: 16px;
+  font-size: 14px;
+}
+
+.pp.is-phone .pp-hero-meta {
+  font-size: 12.5px;
 }
 
 .pp.is-phone .pp-heading {

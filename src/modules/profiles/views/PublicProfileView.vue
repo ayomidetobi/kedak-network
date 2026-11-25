@@ -23,7 +23,7 @@ import { expandHex } from '../utils'
  * Public profile (/@slug): what people see when they tap a card, scan the QR code or open the
  * link. Works signed in or out; discoverability doesn't affect it. Records a view and link
  * clicks with the source from ?src= (nfc | qr | link | wallet | email-signature). The owner
- * (signed in, own slug) also gets an "Edit your profile" link and isn't counted.
+ * (signed in, own slug) also gets an "Edit your profile" button in the top bar and isn't counted.
  */
 const route = useRoute()
 const toast = useToast()
@@ -214,7 +214,6 @@ const backdrop = computed(() => ({
         :profile="profile"
         :loading="query.isPending.value"
         :team="team.data.value ?? null"
-        :edit-to="editTo"
         @save-contact="saveContact"
         @exchange="exchangeOpen = true"
         @open-image="lightboxIndex = $event"
@@ -223,6 +222,15 @@ const backdrop = computed(() => ({
         @share="share"
       >
         <template #tools>
+          <RouterLink
+            v-if="editTo"
+            :to="editTo"
+            class="pp-icon-button"
+            aria-label="Edit your profile"
+            title="Edit your profile"
+          >
+            <i class="pi pi-pencil" aria-hidden="true"></i>
+          </RouterLink>
           <button type="button" class="pp-icon-button" aria-label="Share profile" @click="share">
             <i class="pi pi-share-alt" aria-hidden="true"></i>
           </button>

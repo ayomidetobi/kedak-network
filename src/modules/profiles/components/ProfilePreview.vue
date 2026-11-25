@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import Skeleton from 'primevue/skeleton'
 import SkeletonText from '../../../components/skeletons/SkeletonText.vue'
 import type { PublicTeamMember } from '../../../services/team'
@@ -19,7 +18,7 @@ import { connectTiles } from './public/platformStyles'
  * as the editor's live preview (`phone`: video placeholders instead of embeds, no h1, the bottom
  * bar sticks inside the frame instead of the viewport). The accent comes from the profile's
  * branding. Actions are emitted so the page decides what they do (vCard, exchange sheet, QR,
- * share, lightbox, analytics). `editTo` makes it the owner's view (Edit buttons).
+ * share, lightbox, analytics).
  */
 const props = withDefaults(
   defineProps<{
@@ -27,9 +26,8 @@ const props = withDefaults(
     loading?: boolean
     phone?: boolean
     team?: { name: string; members: PublicTeamMember[] } | null
-    editTo?: RouteLocationRaw | null
   }>(),
-  { loading: false, phone: false, team: null, editTo: null },
+  { loading: false, phone: false, team: null },
 )
 const emit = defineEmits<{
   'save-contact': []
@@ -96,30 +94,12 @@ const company = computed(() => {
     <div class="pp-primary">
       <Skeleton v-if="busy" height="52px" border-radius="14px" class="pp-cta is-skeleton" />
       <template v-else>
-        <!-- Same for everyone (owners too): saves the contact card (.vcf) -->
+        <!-- Same for everyone (owners too): saves the contact card (.vcf), then exchange contact -->
         <button type="button" class="pp-cta" @click="emit('save-contact')">
           <i class="pi pi-user-plus" aria-hidden="true"></i> Add to contacts
         </button>
-        <RouterLink
-          v-if="props.editTo"
-          :to="props.editTo"
-          class="text-link text-link--forward pp-exchange"
-        >
-          <span class="text-link-label">Edit your profile</span>
-          <svg
-            class="text-link-arrow"
-            width="16"
-            height="16"
-            viewBox="0 0 16 16"
-            fill="none"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <path d="M3 8h10M9 4l4 4-4 4" />
-          </svg>
-        </RouterLink>
         <button
-          v-else-if="p?.leadCapture.enabled"
+          v-if="p?.leadCapture.enabled"
           type="button"
           class="text-link text-link--forward pp-exchange"
           @click="emit('exchange')"
