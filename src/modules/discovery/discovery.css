@@ -1,0 +1,766 @@
+/* discovery module styles (people search, privacy settings). Tokens only, so dark mode works. */
+
+/* Page */
+.discovery-page .notice-panel {
+  margin-bottom: 16px;
+}
+
+.discovery-section {
+  margin-top: 28px;
+}
+
+.discovery-section-note,
+.discovery-count {
+  margin: 0;
+  color: var(--kedak-secondary);
+  font-size: 13px;
+}
+
+.discovery-count {
+  font-weight: 600;
+}
+
+.discovery-updating {
+  color: var(--kedak-secondary);
+}
+
+/* Search panel: big search box, three dropdowns, chips */
+.discovery-search-panel.info-card {
+  display: grid;
+  gap: 16px;
+}
+
+.discovery-filters {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.discovery-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.discovery-search > .pi-search {
+  position: absolute;
+  left: 18px;
+  color: var(--accent);
+  font-size: 18px;
+  pointer-events: none;
+}
+
+.discovery-search input {
+  width: 100%;
+  min-height: 56px;
+  padding: 0 48px 0 50px;
+  border: 1px solid var(--kedak-border);
+  border-radius: 14px;
+  background: var(--kedak-background);
+  color: var(--kedak-text);
+  font: inherit;
+  font-size: 16px;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.discovery-search input::placeholder {
+  color: var(--kedak-secondary);
+}
+
+.discovery-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.discovery-search input:focus {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 15%, transparent);
+}
+
+.discovery-search-clear {
+  position: absolute;
+  right: 10px;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--kedak-secondary);
+  cursor: pointer;
+}
+
+.discovery-search-clear:hover {
+  background: var(--kedak-subtle);
+  color: var(--kedak-text);
+}
+
+.discovery-search-clear:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.discovery-selects {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.discovery-selects .kedak-select {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Chips: active filters and popular industries */
+.discovery-quick {
+  display: grid;
+  gap: 8px;
+}
+
+.discovery-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.discovery-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--kedak-border);
+  border-radius: 999px;
+  background: var(--kedak-surface);
+  color: var(--kedak-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    background 150ms ease;
+}
+
+.discovery-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.discovery-chip small {
+  color: var(--kedak-secondary);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.discovery-chip .pi {
+  font-size: 11px;
+}
+
+.discovery-chip:hover {
+  border-color: var(--accent);
+}
+
+.discovery-chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.discovery-chip.is-active {
+  border-color: var(--kedak-stock-in-border);
+  background: var(--kedak-stock-in-background);
+  color: var(--kedak-stock-in-text);
+}
+
+.discovery-chip.is-active .pi:first-child {
+  color: var(--accent);
+}
+
+.discovery-chip.is-placeholder {
+  cursor: default;
+}
+
+.discovery-clear-all {
+  margin-left: 4px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.discovery-explainer {
+  margin: 0;
+}
+
+/* Results grid */
+.discovery-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  transition: opacity 150ms ease;
+}
+
+.discovery-grid.is-updating {
+  opacity: 0.6;
+}
+
+/* Person card (PersonCard.vue) */
+.discovery-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 18px;
+  overflow: hidden;
+  border: 1px solid var(--kedak-border);
+  border-radius: var(--kedak-card-radius);
+  background: var(--kedak-surface);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.discovery-card:not([aria-busy]):hover {
+  border-color: var(--kedak-stock-in-border);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 6%);
+}
+
+.discovery-card.is-you {
+  border-style: dashed;
+}
+
+.discovery-card-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.discovery-avatar,
+.discovery-avatar-skeleton {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 999px;
+}
+
+.discovery-avatar {
+  display: inline-grid;
+  place-items: center;
+  /* The person's accent colour is set inline; white initials read on every palette colour. */
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.discovery-avatar.is-photo {
+  object-fit: cover;
+  background: var(--kedak-subtle);
+}
+
+.discovery-card-identity {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.discovery-card-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.discovery-card-name > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.discovery-you {
+  flex: none;
+}
+
+.discovery-card-role {
+  margin: 0;
+  overflow: hidden;
+  color: var(--kedak-secondary);
+  font-size: 13px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.discovery-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0;
+  color: var(--kedak-secondary);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.discovery-card-location {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.discovery-card-location .pi {
+  color: var(--accent);
+  font-size: 12px;
+}
+
+.discovery-industry {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border: 1px solid var(--kedak-stock-in-border);
+  border-radius: 999px;
+  background: var(--kedak-stock-in-background);
+  color: var(--kedak-stock-in-text);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.discovery-card-bio {
+  display: -webkit-box;
+  flex: 1 1 auto;
+  min-height: calc(2 * 1.5em);
+  margin: 0;
+  overflow: hidden;
+  color: var(--kedak-text);
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.discovery-card-bio .skeleton-text {
+  display: block;
+}
+
+.discovery-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 44px;
+  padding-top: 12px;
+  border-top: 1px solid var(--kedak-border);
+}
+
+.discovery-card-actions .text-link {
+  font-size: 14px;
+}
+
+.discovery-card-actions .kedak-action-button {
+  margin: 0;
+}
+
+.discovery-saved {
+  min-height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+/* Preview of a hidden profile: dimmed card with a label on top */
+.discovery-card.is-hidden > :not(.discovery-card-overlay) {
+  opacity: 0.4;
+}
+
+.discovery-card-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: color-mix(in srgb, var(--kedak-surface) 35%, transparent);
+  pointer-events: none;
+}
+
+.discovery-card-overlay span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--kedak-status-pending-border);
+  border-radius: 999px;
+  background: var(--kedak-status-pending-background);
+  color: var(--kedak-status-pending-text);
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 8%);
+}
+
+/* Privacy page */
+.discovery-profile-picker {
+  max-width: 420px;
+  margin-top: 16px;
+}
+
+.discovery-privacy {
+  margin-top: 0;
+}
+
+.discovery-subtitle {
+  margin: 20px 0 8px;
+  color: var(--kedak-secondary);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Switch row (VisibilitySwitch.vue) */
+.discovery-switch-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--kedak-border);
+  border-radius: 10px;
+  transition:
+    border-color 150ms ease,
+    background 150ms ease;
+}
+
+.discovery-switch-row.is-on {
+  border-color: var(--kedak-stock-in-border);
+  background: var(--kedak-stock-in-background);
+}
+
+.discovery-switch-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.discovery-switch-copy label {
+  cursor: pointer;
+}
+
+.discovery-switch-copy strong {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.discovery-switch-copy small {
+  color: var(--kedak-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.discovery-switch-control {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+  color: var(--accent);
+}
+
+.discovery-switch.p-toggleswitch {
+  width: 2.75rem;
+  height: 1.5rem;
+}
+
+.discovery-switch.p-toggleswitch .p-toggleswitch-slider {
+  border-color: var(--kedak-border);
+  background: var(--kedak-border);
+}
+
+.discovery-switch.p-toggleswitch.p-toggleswitch-checked .p-toggleswitch-slider {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.discovery-switch.p-toggleswitch .p-toggleswitch-handle {
+  background: #ffffff;
+}
+
+.discovery-switch.p-toggleswitch:has(input:focus-visible) .p-toggleswitch-slider {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* "What this changes" table (VisibilityEffects.vue) */
+.discovery-effects {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.discovery-effects th,
+.discovery-effects td {
+  padding: 12px 0;
+  border-top: 1px solid var(--kedak-border);
+  vertical-align: middle;
+}
+
+.discovery-effects tr:last-child th,
+.discovery-effects tr:last-child td {
+  border-bottom: 1px solid var(--kedak-border);
+}
+
+.discovery-effects th {
+  padding-right: 12px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.discovery-effects th .pi {
+  margin-right: 6px;
+  color: var(--accent);
+  font-size: 12px;
+}
+
+.discovery-effects td {
+  text-align: right;
+}
+
+.discovery-effects .settings-badge {
+  white-space: nowrap;
+}
+
+/* Profile link (ProfileLinkCard.vue) */
+.discovery-link {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+.discovery-url-box {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.discovery-url {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--kedak-border);
+  border-radius: 10px;
+  background: var(--kedak-background);
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.discovery-url .pi {
+  flex: none;
+  color: var(--accent);
+}
+
+.discovery-url.is-off span {
+  color: var(--kedak-secondary);
+  text-decoration: line-through;
+}
+
+.discovery-slug-form {
+  display: grid;
+  gap: 10px;
+}
+
+.discovery-slug-form .people-field .p-inputtext {
+  width: 100%;
+}
+
+.discovery-help {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  color: var(--kedak-secondary);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.discovery-available {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--kedak-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.discovery-available .pi {
+  color: var(--accent);
+}
+
+/* What's public (PublicFieldsList.vue) */
+.discovery-public-summary {
+  margin: 0 0 8px;
+  color: var(--kedak-secondary);
+  font-size: 13px;
+}
+
+.discovery-fields {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.discovery-field {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto 3.5rem;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 0;
+  border-top: 1px solid var(--kedak-border);
+}
+
+.discovery-field:last-child {
+  border-bottom: 1px solid var(--kedak-border);
+}
+
+.discovery-field-icon {
+  color: var(--accent);
+  font-size: 13px;
+  text-align: center;
+}
+
+.discovery-field.is-hidden .discovery-field-icon {
+  color: var(--kedak-secondary);
+}
+
+.discovery-field-copy {
+  display: grid;
+  min-width: 0;
+}
+
+.discovery-field-copy strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.discovery-field-copy small {
+  overflow: hidden;
+  color: var(--kedak-secondary);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.discovery-field.is-hidden .discovery-field-copy strong {
+  color: var(--kedak-secondary);
+}
+
+.discovery-field-state .settings-badge {
+  white-space: nowrap;
+}
+
+.discovery-field-edit {
+  font-size: 13px;
+  text-align: right;
+}
+
+.discovery-private-note {
+  margin-top: 16px;
+}
+
+/* How others see you */
+.discovery-preview h2 {
+  margin: 0 0 6px;
+}
+
+.discovery-preview-intro {
+  margin: 0 0 12px;
+  color: var(--kedak-secondary);
+  font-size: 13px;
+}
+
+.discovery-preview-actions {
+  margin-top: 8px;
+}
+
+@media (min-width: 640px) {
+  .discovery-selects {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .discovery-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1180px) {
+  .discovery-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .discovery-search input {
+    min-height: 52px;
+    font-size: 15px;
+  }
+
+  .discovery-effects th,
+  .discovery-effects td {
+    display: block;
+    padding: 4px 0;
+    text-align: left;
+  }
+
+  .discovery-effects th {
+    padding-top: 12px;
+    border-top: 1px solid var(--kedak-border);
+  }
+
+  .discovery-effects td {
+    padding-bottom: 12px;
+    border-top: 0;
+  }
+
+  .discovery-effects tr:last-child th {
+    border-bottom: 0;
+  }
+
+  .discovery-field {
+    grid-template-columns: 20px minmax(0, 1fr) auto auto;
+    gap: 8px;
+  }
+
+  .discovery-switch-row {
+    padding: 12px;
+  }
+}
+
+/* Notes with long copy keep the icon beside the text */
+.discovery-page .settings-note {
+  flex-wrap: nowrap;
+}
+
+/* Section headings outside cards (Suggested for you, Results) */
+.discovery-section .connect-card-head h2 {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+/* A faint ring keeps dark accent avatars visible on dark surfaces */
+.discovery-avatar {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kedak-text) 12%, transparent);
+}

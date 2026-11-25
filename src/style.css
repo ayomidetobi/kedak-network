@@ -1,0 +1,16 @@
+@import 'tailwindcss';
+@import 'primeicons/primeicons.css';
+/* The Kedak design system, shared with the shop (kedak-bank-card src/main.css). Keep in sync. */
+@import './kedak-base.css';
+/* Kedak Connect: app shell, landing and shared networking components. */
+@import './network.css';
+/* One stylesheet per module, so modules never edit each other's styles. */
+@import './modules/profiles/profiles.css';
+@import './modules/connections/connections.css';
+@import './modules/sharing/sharing.css';
+@import './modules/team/team.css';
+@import './modules/discovery/discovery.css';
+@import './modules/help/help.css';
+@import './marketing/marketing.css';
+@import './marketing/teams.css';
+@import './marketing/gift.css';

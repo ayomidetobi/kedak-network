@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kedak Connect API · Reference</title>
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5.17.14/swagger-ui.css" />
+    <style>
+      body {
+        margin: 0;
+        background: #fafafa;
+      }
+      .kedak-api-banner {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 16px;
+        align-items: center;
+        padding: 12px 20px;
+        background: #171719;
+        color: #f2f2f5;
+        font:
+          14px/1.5 Inter,
+          system-ui,
+          sans-serif;
+      }
+      .kedak-api-banner strong {
+        color: #f0b08c;
+      }
+      .kedak-api-banner a {
+        color: #f2f2f5;
+        text-decoration-color: #c4622d;
+        text-underline-offset: 3px;
+      }
+      .swagger-ui .topbar {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="kedak-api-banner">
+      <span>
+        <strong>Kedak Connect API — proposed contract.</strong>
+        No server implements it yet; this is what the backend will build. “Try it out” needs a
+        running backend at the listed server URL.
+      </span>
+      <a href="./openapi.yaml" download>Download openapi.yaml</a>
+    </div>
+    <div id="swagger-ui"></div>
+    <script
+      src="https://unpkg.com/swagger-ui-dist@5.17.14/swagger-ui-bundle.js"
+      crossorigin
+    ></script>
+    <script>
+      window.ui = SwaggerUIBundle({
+        url: './openapi.yaml',
+        dom_id: '#swagger-ui',
+        deepLinking: true,
+        docExpansion: 'list',
+        defaultModelsExpandDepth: 1,
+        persistAuthorization: true,
+        tryItOutEnabled: false,
+        filter: true,
+        // Don't send the spec URL to the public swagger.io validator.
+        validatorUrl: null,
+      })
+    </script>
+  </body>
+</html>
