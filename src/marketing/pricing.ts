@@ -16,7 +16,7 @@ import { envFlags } from '../features/flags'
 import {
   LIMIT_LABELS,
   PLAN_LIMITS,
-  PLANS,
+  visiblePlans,
   type LimitKey,
   type PlanDefinition,
   type BillingInterval,
@@ -50,13 +50,17 @@ export function limitLines(plan: PlanKey): string[] {
   return LIMIT_ORDER.map((key) => limitLine(plan, key)).filter((line): line is string => !!line)
 }
 
-/** The plan before this one in PLANS (Free -> Pro -> Team). */
+/**
+ * The plan shown before this one (Free -> Pro -> Team). Hidden plans are skipped: with Free hidden,
+ * Pro has no previous plan, so its card lists everything it includes instead of "Everything in Free".
+ */
 export function previousPlan(plan: PlanKey): PlanDefinition | null {
-  const index = PLANS.findIndex((item) => item.key === plan)
-  return index > 0 ? PLANS[index - 1]! : null
+  const shown = visiblePlans()
+  const index = shown.findIndex((item) => item.key === plan)
+  return index > 0 ? shown[index - 1]! : null
 }
 
-/** Features this plan adds over the previous one (all of Free's for Free). */
+/** Features this plan adds over the previous shown plan (all of its features when it is the first). */
 export function planAdds(plan: PlanKey): FeatureKey[] {
   const previous = previousPlan(plan)
   return PUBLIC_FEATURES.filter((key) => {

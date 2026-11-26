@@ -285,7 +285,16 @@ const currentTabLabel = computed(
 
     <template v-else>
       <NoticePanel
-        v-if="saved && !saved.isPublished"
+        v-if="saved?.staffHolds?.publish"
+        title="Kedak unpublished this profile."
+        icon="pi pi-lock"
+        tone="warning"
+      >
+        Reason: {{ saved.staffHolds.publish.reason }}. Its link shows “not available”, and only
+        Kedak can publish it again. Questions? Contact Kedak support.
+      </NoticePanel>
+      <NoticePanel
+        v-else-if="saved && !saved.isPublished"
         title="This profile is unpublished."
         icon="pi pi-eye-slash"
       >

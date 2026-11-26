@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { YEARLY_DISCOUNT_PERCENT, type BillingInterval } from '../../features/plans'
+import { yearlyDiscountPercent, type BillingInterval } from '../../features/plans'
 
 /** Monthly / Yearly segmented control (radiogroup, arrow keys move the selection). */
 const model = defineModel<BillingInterval>({ required: true })
@@ -37,7 +37,7 @@ function onKey(event: KeyboardEvent, index: number) {
     >
       {{ option.label }}
       <span v-if="option.value === 'year'" class="mk-billing-save">
-        Save {{ YEARLY_DISCOUNT_PERCENT }}%
+        Save {{ yearlyDiscountPercent() }}%
       </span>
     </button>
   </div>

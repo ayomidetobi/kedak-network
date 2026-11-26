@@ -137,12 +137,21 @@ async function setDiscoverable(value: boolean) {
             :checked="profile?.discoverable ?? false"
             :loading="loading"
             :saving="savingDiscoverable"
+            :disabled="Boolean(profile?.staffHolds?.discovery)"
             @change="setDiscoverable"
           >
             When on, signed-in Kedak members can find this profile by name, job title, company,
             industry or city, and it can be suggested to them. When off, you’re not listed anywhere,
             but anyone with your link can still open your profile.
           </VisibilitySwitch>
+          <p v-if="profile?.staffHolds?.discovery" class="settings-note">
+            <i class="pi pi-lock" aria-hidden="true"></i>
+            <span
+              >Kedak hid this profile from people search ({{
+                profile.staffHolds.discovery.reason
+              }}). Only Kedak can turn search back on. Your link still works.</span
+            >
+          </p>
           <p v-if="discoverError" class="upload-error" role="alert">
             <i class="pi pi-exclamation-circle" aria-hidden="true"></i> {{ discoverError }}
           </p>

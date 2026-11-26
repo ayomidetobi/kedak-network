@@ -40,14 +40,14 @@ The TypeScript shapes referenced below are in `src/types/network.ts`.
 
 Kedak Connect should share accounts with the Kedak shop: one login for both.
 
-| Feature | Endpoint (proposed / existing) | Method | Auth |
-|---|---|---|---|
-| Sign up | `/auth/signup` (exists in the shop API) | POST | none |
-| Log in | `/auth/login` (exists) | POST | none |
-| Log out | `/auth/logout` (exists) | POST | session |
-| Current user | `/auth/me` (exists) | GET | session |
-| Google sign-in | `/auth/google` (exists) | POST | none |
-| Password reset | `/auth/password/reset` (exists) | POST | none |
+| Feature        | Endpoint (proposed / existing)          | Method | Auth    |
+| -------------- | --------------------------------------- | ------ | ------- |
+| Sign up        | `/auth/signup` (exists in the shop API) | POST   | none    |
+| Log in         | `/auth/login` (exists)                  | POST   | none    |
+| Log out        | `/auth/logout` (exists)                 | POST   | session |
+| Current user   | `/auth/me` (exists)                     | GET    | session |
+| Google sign-in | `/auth/google` (exists)                 | POST   | none    |
+| Password reset | `/auth/password/reset` (exists)         | POST   | none    |
 
 Backend work: add the Connect subdomain to `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS` and
 `FRONTEND_URL`-style settings (reset links must point at the right site), and add it to the
@@ -60,16 +60,16 @@ Google OAuth client's authorised JavaScript origins. Mock: `src/services/auth.ts
 A user owns one or more profiles (`Profile`), exactly one primary. Mock:
 `src/services/profiles.ts`.
 
-| Feature | Endpoint | Method | Request | Response |
-|---|---|---|---|---|
-| List my profiles | `/connect/profiles` | GET | – | `{ data: Profile[] }` |
-| Create profile | `/connect/profiles` | POST | `{ label, fullName?, copyFromId? }` | `Profile` (201) |
-| Get profile | `/connect/profiles/{id}` | GET | – | `Profile` |
-| Update profile | `/connect/profiles/{id}` | PATCH | `ProfileInput` (any subset) | `Profile` |
-| Delete profile | `/connect/profiles/{id}` | DELETE | – | 204; 409 `last_profile` |
-| Make primary | `/connect/profiles/{id}/primary` | POST | – | `{ data: Profile[] }` |
-| Username availability | `/connect/profiles/slug-availability?slug=&profileId=` | GET | – | `{ slug, available, problem }` |
-| Upload image/file | `/connect/uploads` | POST (multipart) | `file`, `purpose` (`photo`, `cover`, `logo`, `gallery`, `file`) | `{ id, url, name, size, type }` |
+| Feature               | Endpoint                                               | Method           | Request                                                         | Response                        |
+| --------------------- | ------------------------------------------------------ | ---------------- | --------------------------------------------------------------- | ------------------------------- |
+| List my profiles      | `/connect/profiles`                                    | GET              | –                                                               | `{ data: Profile[] }`           |
+| Create profile        | `/connect/profiles`                                    | POST             | `{ label, fullName?, copyFromId? }`                             | `Profile` (201)                 |
+| Get profile           | `/connect/profiles/{id}`                               | GET              | –                                                               | `Profile`                       |
+| Update profile        | `/connect/profiles/{id}`                               | PATCH            | `ProfileInput` (any subset)                                     | `Profile`                       |
+| Delete profile        | `/connect/profiles/{id}`                               | DELETE           | –                                                               | 204; 409 `last_profile`         |
+| Make primary          | `/connect/profiles/{id}/primary`                       | POST             | –                                                               | `{ data: Profile[] }`           |
+| Username availability | `/connect/profiles/slug-availability?slug=&profileId=` | GET              | –                                                               | `{ slug, available, problem }`  |
+| Upload image/file     | `/connect/uploads`                                     | POST (multipart) | `file`, `purpose` (`photo`, `cover`, `logo`, `gallery`, `file`) | `{ id, url, name, size, type }` |
 
 Rules: `slug` is unique across all users, 3–40 chars `[a-z0-9-]`, not starting/ending with `-`
 (422 `invalid_slug`, 409 `slug_taken`). Ordering of `socialLinks`, `customLinks`, `gallery`,
@@ -79,10 +79,10 @@ profiles (team admins with `profiles.edit-team`, see Team).
 
 ### Public profile (`/@{slug}`)
 
-| Feature | Endpoint | Method | Auth | Response |
-|---|---|---|---|---|
-| Public profile | `/connect/public/profiles/{slug}` | GET | **none** | public subset of `Profile` |
-| Record event | `/connect/public/profiles/{slug}/events` | POST | none | 202 |
+| Feature        | Endpoint                                 | Method | Auth     | Response                   |
+| -------------- | ---------------------------------------- | ------ | -------- | -------------------------- |
+| Public profile | `/connect/public/profiles/{slug}`        | GET    | **none** | public subset of `Profile` |
+| Record event   | `/connect/public/profiles/{slug}/events` | POST   | none     | 202                        |
 
 - Must work for **signed-in and signed-out visitors alike**. Never require login.
 - Returns only public fields: no account id, account email or settings the owner hasn't put on
@@ -98,19 +98,19 @@ profiles (team admins with `profiles.edit-team`, see Team).
 
 Mock: `src/services/contacts.ts`. Session required; owner-scoped (team rules below).
 
-| Feature | Endpoint | Method | Request | Response |
-|---|---|---|---|---|
-| List contacts | `/connect/contacts?q=&tagIds=&source=&favourites=&sort=recent\|name\|company&cursor=` | GET | – | `{ data: Contact[], nextCursor }` |
-| Create contact | `/connect/contacts` | POST | `ContactInput` | `Contact` (201) |
-| Get contact | `/connect/contacts/{id}` | GET | – | `Contact` |
-| Update contact | `/connect/contacts/{id}` | PATCH | `ContactInput` | `Contact` |
-| Delete contact(s) | `/connect/contacts/{id}` / `/connect/contacts/bulk-delete` | DELETE / POST | `{ ids }` | 204 |
-| Bulk tag | `/connect/contacts/bulk-tags` | POST | `{ contactIds, add: tagId[], remove: tagId[] }` | 204 |
-| Add note | `/connect/contacts/{id}/notes` | POST | `{ body }` (≤ 2000 chars) | `Contact` |
-| Delete note | `/connect/contacts/{id}/notes/{noteId}` | DELETE | – | `Contact` |
-| List tags | `/connect/tags` | GET | – | `{ data: Tag[] }` |
-| Create/update tag | `/connect/tags`, `/connect/tags/{id}` | POST / PATCH | `{ name (1–24), colour }` | `Tag`; 409 `duplicate` |
-| Delete tag | `/connect/tags/{id}` | DELETE | – | 204 (removed from contacts) |
+| Feature           | Endpoint                                                                              | Method        | Request                                         | Response                          |
+| ----------------- | ------------------------------------------------------------------------------------- | ------------- | ----------------------------------------------- | --------------------------------- |
+| List contacts     | `/connect/contacts?q=&tagIds=&source=&favourites=&sort=recent\|name\|company&cursor=` | GET           | –                                               | `{ data: Contact[], nextCursor }` |
+| Create contact    | `/connect/contacts`                                                                   | POST          | `ContactInput`                                  | `Contact` (201)                   |
+| Get contact       | `/connect/contacts/{id}`                                                              | GET           | –                                               | `Contact`                         |
+| Update contact    | `/connect/contacts/{id}`                                                              | PATCH         | `ContactInput`                                  | `Contact`                         |
+| Delete contact(s) | `/connect/contacts/{id}` / `/connect/contacts/bulk-delete`                            | DELETE / POST | `{ ids }`                                       | 204                               |
+| Bulk tag          | `/connect/contacts/bulk-tags`                                                         | POST          | `{ contactIds, add: tagId[], remove: tagId[] }` | 204                               |
+| Add note          | `/connect/contacts/{id}/notes`                                                        | POST          | `{ body }` (≤ 2000 chars)                       | `Contact`                         |
+| Delete note       | `/connect/contacts/{id}/notes/{noteId}`                                               | DELETE        | –                                               | `Contact`                         |
+| List tags         | `/connect/tags`                                                                       | GET           | –                                               | `{ data: Tag[] }`                 |
+| Create/update tag | `/connect/tags`, `/connect/tags/{id}`                                                 | POST / PATCH  | `{ name (1–24), colour }`                       | `Tag`; 409 `duplicate`            |
+| Delete tag        | `/connect/tags/{id}`                                                                  | DELETE        | –                                               | 204 (removed from contacts)       |
 
 Validation: `fullName` required (≥ 2), email format, website `https://`. Notes are private to
 the owner (never exposed to team members unless shared explicitly).
@@ -119,14 +119,14 @@ the owner (never exposed to team members unless shared explicitly).
 
 Mock: `src/services/leads.ts`.
 
-| Feature | Endpoint | Method | Auth | Request | Response |
-|---|---|---|---|---|---|
-| Submit details from a profile | `/connect/public/profiles/{slug}/leads` | POST | **none** | `LeadSubmission` | 201 |
-| List leads | `/connect/leads?q=&status=&profileId=&cursor=` | GET | session | – | `{ data: Lead[], nextCursor }` |
-| Get lead | `/connect/leads/{id}` | GET | session | – | `Lead` |
-| Update status | `/connect/leads/{id}` | PATCH | session | `{ status }` | `Lead` |
-| Delete lead | `/connect/leads/{id}` | DELETE | session | – | 204 |
-| Save to contacts | `/connect/leads/{id}/convert` | POST | session | – | `Lead` (with `contactId`) |
+| Feature                       | Endpoint                                       | Method | Auth     | Request          | Response                       |
+| ----------------------------- | ---------------------------------------------- | ------ | -------- | ---------------- | ------------------------------ |
+| Submit details from a profile | `/connect/public/profiles/{slug}/leads`        | POST   | **none** | `LeadSubmission` | 201                            |
+| List leads                    | `/connect/leads?q=&status=&profileId=&cursor=` | GET    | session  | –                | `{ data: Lead[], nextCursor }` |
+| Get lead                      | `/connect/leads/{id}`                          | GET    | session  | –                | `Lead`                         |
+| Update status                 | `/connect/leads/{id}`                          | PATCH  | session  | `{ status }`     | `Lead`                         |
+| Delete lead                   | `/connect/leads/{id}`                          | DELETE | session  | –                | 204                            |
+| Save to contacts              | `/connect/leads/{id}/convert`                  | POST   | session  | –                | `Lead` (with `contactId`)      |
 
 Public submission: only when the profile's `leadCapture.enabled`; validate name and email
 (and optional fields the owner enabled); throttle per IP and per profile; add a spam check
@@ -141,17 +141,17 @@ Public submission: only when the profile's `leadCapture.enabled`; validate name 
 Mock: `src/services/discovery.ts`. **Search visibility and profile accessibility are two
 independent settings:**
 
-| Setting | Field | Controls | Doesn't control |
-|---|---|---|---|
-| Discoverable | `Profile.discoverable` (default **false**) | Appearing in search, filters and suggestions | Whether `/@{slug}` loads |
-| Published | `Profile.isPublished` | Whether `/@{slug}` loads at all | Search (unpublished profiles are never searchable either) |
+| Setting      | Field                                      | Controls                                     | Doesn't control                                           |
+| ------------ | ------------------------------------------ | -------------------------------------------- | --------------------------------------------------------- |
+| Discoverable | `Profile.discoverable` (default **false**) | Appearing in search, filters and suggestions | Whether `/@{slug}` loads                                  |
+| Published    | `Profile.isPublished`                      | Whether `/@{slug}` loads at all              | Search (unpublished profiles are never searchable either) |
 
-| Feature | Endpoint | Method | Auth | Response |
-|---|---|---|---|---|
-| Search people | `/connect/directory/search?q=&industry=&location=&company=&cursor=` | GET | session | `{ data: DirectoryPerson[], nextCursor }` |
-| Filter options | `/connect/directory/facets` | GET | session | `{ industries, locations, companies }` |
-| Suggestions | `/connect/directory/suggestions?limit=` | GET | session | `{ data: DirectoryPerson[] }` |
-| Set discoverability | `PATCH /connect/profiles/{id}` with `{ discoverable }` | PATCH | session | `Profile` |
+| Feature             | Endpoint                                                            | Method | Auth    | Response                                  |
+| ------------------- | ------------------------------------------------------------------- | ------ | ------- | ----------------------------------------- |
+| Search people       | `/connect/directory/search?q=&industry=&location=&company=&cursor=` | GET    | session | `{ data: DirectoryPerson[], nextCursor }` |
+| Filter options      | `/connect/directory/facets`                                         | GET    | session | `{ industries, locations, companies }`    |
+| Suggestions         | `/connect/directory/suggestions?limit=`                             | GET    | session | `{ data: DirectoryPerson[] }`             |
+| Set discoverability | `PATCH /connect/profiles/{id}` with `{ discoverable }`              | PATCH  | session | `Profile`                                 |
 
 Backend must:
 
@@ -159,7 +159,7 @@ Backend must:
   the query itself (never filter client-side), for search, facets and suggestions alike.
 - Keep `/connect/public/profiles/{slug}` working regardless of `discoverable`.
 - Return only public card fields in results (`slug, fullName, jobTitle, company, industry,
-  location, bio, photoUrl, accent`), never account email, phone or private notes.
+location, bio, photoUrl, accent`), never account email, phone or private notes.
 - Search `q` across name, job title, company, industry and location (Postgres full-text or
   trigram index); paginate; throttle to prevent scraping (per user and per IP).
 - Suggestions: same industry or city as the user's primary profile; exclude the user and
@@ -189,18 +189,18 @@ account can use is decided by one rule, implemented on the server and mirrored i
 - Every gated endpoint checks access server-side and returns 403 `feature_not_in_plan` /
   `feature_disabled` / `feature_revoked` (problem JSON with `feature` and `requiredPlan`).
 
-| Feature | Endpoint | Method | Auth | Request | Response |
-|---|---|---|---|---|---|
-| Current access | `/connect/entitlements` | GET | session | – | `{ plan, overrides: {feature: 'grant'\|'revoke'}, flags: {feature: bool}, limits: {profiles, contacts, galleryImages, teamSeats}, features: {feature: {allowed, reason, source}} }` |
-| Subscription | `/connect/subscription` | GET | session | – | `{ plan, status: active\|trialing\|past_due\|canceled, seats, currentPeriodEnd, cancelAtPeriodEnd }` |
-| Plan catalogue | `/connect/plans` | GET | none | – | `{ data: [{ key, name, audience, prices: { month: Money, year: Money }, yearlyDiscountPercent, perMember, features: FeatureKey[], limits }] }` (yearly = monthly price less `yearlyDiscountPercent`, currently 20) |
-| Start / change plan | `/connect/subscription/checkout` | POST | session | `{ plan, interval: 'month'\|'year', seats?, provider: 'stripe'\|'paystack', successUrl, cancelUrl }` | `{ checkoutUrl }` (hosted checkout) |
-| Manage billing | `/connect/subscription/portal` | POST | session | `{ returnUrl }` | `{ portalUrl }` |
-| Cancel at period end | `/connect/subscription/cancel` | POST | session | – | `Subscription` |
-| Billing webhooks | `/connect/billing/webhooks/{provider}` | POST | provider signature | provider payload | 200 |
-| Set override (support) | `/connect/admin/accounts/{accountId}/entitlements/{feature}` | PUT | Kedak staff | `{ mode: 'grant'\|'revoke', reason, expiresAt? }` | entitlements |
-| Clear override (support) | `/connect/admin/accounts/{accountId}/entitlements/{feature}` | DELETE | Kedak staff | – | 204 |
-| Set global flag (staff) | `/connect/admin/flags/{feature}` | PUT | Kedak staff | `{ enabled }` | `{ feature, enabled }` |
+| Feature                  | Endpoint                                                     | Method | Auth               | Request                                                                                              | Response                                                                                                                                                                                                           |
+| ------------------------ | ------------------------------------------------------------ | ------ | ------------------ | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Current access           | `/connect/entitlements`                                      | GET    | session            | –                                                                                                    | `{ plan, overrides: {feature: 'grant'\|'revoke'}, flags: {feature: bool}, limits: {profiles, contacts, galleryImages, teamSeats}, features: {feature: {allowed, reason, source}} }`                                |
+| Subscription             | `/connect/subscription`                                      | GET    | session            | –                                                                                                    | `{ plan, status: active\|trialing\|past_due\|canceled, seats, currentPeriodEnd, cancelAtPeriodEnd }`                                                                                                               |
+| Plan catalogue           | `/connect/plans`                                             | GET    | none               | –                                                                                                    | `{ data: [{ key, name, audience, prices: { month: Money, year: Money }, yearlyDiscountPercent, perMember, features: FeatureKey[], limits }] }` (yearly = monthly price less `yearlyDiscountPercent`, currently 20) |
+| Start / change plan      | `/connect/subscription/checkout`                             | POST   | session            | `{ plan, interval: 'month'\|'year', seats?, provider: 'stripe'\|'paystack', successUrl, cancelUrl }` | `{ checkoutUrl }` (hosted checkout)                                                                                                                                                                                |
+| Manage billing           | `/connect/subscription/portal`                               | POST   | session            | `{ returnUrl }`                                                                                      | `{ portalUrl }`                                                                                                                                                                                                    |
+| Cancel at period end     | `/connect/subscription/cancel`                               | POST   | session            | –                                                                                                    | `Subscription`                                                                                                                                                                                                     |
+| Billing webhooks         | `/connect/billing/webhooks/{provider}`                       | POST   | provider signature | provider payload                                                                                     | 200                                                                                                                                                                                                                |
+| Set override (support)   | `/connect/admin/accounts/{accountId}/entitlements/{feature}` | PUT    | Kedak staff        | `{ mode: 'grant'\|'revoke', reason, expiresAt? }`                                                    | entitlements                                                                                                                                                                                                       |
+| Clear override (support) | `/connect/admin/accounts/{accountId}/entitlements/{feature}` | DELETE | Kedak staff        | –                                                                                                    | 204                                                                                                                                                                                                                |
+| Set global flag (staff)  | `/connect/admin/flags/{feature}`                             | PUT    | Kedak staff        | `{ enabled }`                                                                                        | `{ feature, enabled }`                                                                                                                                                                                             |
 
 Notes: subscription state changes only from verified billing webhooks (never from the client).
 Team plans: the subscription belongs to the team; members inherit the team's plan. Downgrades keep
@@ -613,6 +613,32 @@ cursor pagination `{ data, nextCursor }`, every write audited. Shapes are in
 | Networking analytics | `/connect/analytics?range=7d\|30d\|90d\|12m&profileId=` | GET    | –                                                             | `NetworkingAnalytics` | session  | Reads rollups (plus today's raw events) for the user's profiles, or one profile | `profileId` omitted = all of the user's profiles                  |
 | Record event         | `/connect/public/events`                                | POST   | `{ slug, kind: view\|click\|save-contact, linkId?, source? }` | 202                   | **none** | Validates slug, dedupes, filters bots, stores the event                         | Replaces `/connect/public/profiles/{slug}/events` in the main doc |
 
+Both event endpoints also accept optional acquisition values from the public page URL:
+`utmSource`, `utmMedium`, `utmCampaign` (max 300 in; stored trimmed, lowercase, max 100;
+unusable values dropped) and `referrerDomain` (host of `document.referrer`; our own site ignored).
+
+| Feature             | Endpoint               | Method | Request                                                                                 | Response       | Auth    | Notes                                                                                                                 |
+| ------------------- | ---------------------- | ------ | --------------------------------------------------------------------------------------- | -------------- | ------- | --------------------------------------------------------------------------------------------------------------------- |
+| Sign-up attribution | `/connect/attribution` | POST   | `{ utmSource?, utmMedium?, utmCampaign?, referrerDomain?, landingPath?, firstSeenAt? }` | `{ recorded }` | session | Sent once after sign-up (email or Google). First write wins; accounts older than 24 h are ignored. Throttled 10/hour. |
+
+<a id="analytics-data"></a>
+
+#### Analytics data (privacy)
+
+- Aggregate use only: owners see their own profile totals; Kedak ops see platform-wide breakdowns
+  (`/connect/ops/audience`) and an account's first touch ("Found Kedak via").
+- Cookie-free. The site keeps the first visit's UTM values, referring domain, landing path (no
+  query string) and time in **localStorage** for up to 90 days, and posts them once after sign-up.
+- Stored per event: kind, source, link id, a salted **daily** visitor hash (dedupe and unique
+  visitors; it can't be joined across days), country (ISO-2), device type (mobile, tablet,
+  desktop), OS and browser **families**, cleaned UTM values and the referring domain.
+- Never stored: IP addresses, full User-Agent strings, full referrer URLs or query strings.
+- Country: looked up from the client IP (trusted proxy chain only) in the IPinfo Lite database on
+  our server. The IPinfo API is only a fallback while the database downloads (the IP is sent to
+  IPinfo then; only the country is cached, 24 h, under a hashed key). Bots and repeat views are
+  dropped before any lookup.
+- Deleting an account's Connect data deletes its events (with the profiles) and its attribution.
+
 Response shape:
 
 ```json
@@ -820,12 +846,13 @@ virtual backgrounds), `wallet` (wallet pass barcode), `email-signature` (signatu
 <a id="qr-and-links"></a>
 
 ### QR and links
-| Feature | Proposed endpoint | Method | Request | Response | Auth | Backend functionality | Dependencies | Notes |
-|---|---|---|---|---|---|---|---|---|
-| Get share settings | `/connect/profiles/{id}/share-settings` | GET | – | `{ qr: QrStyle, signature: SignatureSettings \| null, background: BackgroundSettings }` | session, profile owner | Returns stored settings with defaults filled in | – | One document per profile keeps the three tools in one round trip |
-| Save QR style | `/connect/profiles/{id}/share-settings` | PATCH | `{ qr: QrStyle }` | same as GET | session, owner | Validate: `customColour` `#rrggbb`, `size` in 512/1024/2048, `showMark` forces `errorCorrection: 'H'` | – | 422 `invalid` with `errors[].pointer = /qr/customColour` |
-| Server-rendered QR (optional) | `/connect/profiles/{id}/qr?format=png\|svg&src=qr&size=` | GET | – | image | session, owner | Same rendering as the client (`qrcode`, quiet zone 4, optional Kedak mark) for print shops and the team module's bulk export | QR library (`segno` / `qrcode` in Python) | The browser renders today; only needed for bulk/print |
-| Change username | existing `PATCH /connect/profiles/{id}` (`slug`) and `GET /connect/profiles/slug-availability` | – | – | – | session | See Profiles. Keep the old slug as a **redirect for 90 days** so printed QR codes don't break immediately | – | The UI warns that printed codes use the old username |
+
+| Feature                       | Proposed endpoint                                                                              | Method | Request           | Response                                                                                | Auth                   | Backend functionality                                                                                                        | Dependencies                              | Notes                                                            |
+| ----------------------------- | ---------------------------------------------------------------------------------------------- | ------ | ----------------- | --------------------------------------------------------------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------- |
+| Get share settings            | `/connect/profiles/{id}/share-settings`                                                        | GET    | –                 | `{ qr: QrStyle, signature: SignatureSettings \| null, background: BackgroundSettings }` | session, profile owner | Returns stored settings with defaults filled in                                                                              | –                                         | One document per profile keeps the three tools in one round trip |
+| Save QR style                 | `/connect/profiles/{id}/share-settings`                                                        | PATCH  | `{ qr: QrStyle }` | same as GET                                                                             | session, owner         | Validate: `customColour` `#rrggbb`, `size` in 512/1024/2048, `showMark` forces `errorCorrection: 'H'`                        | –                                         | 422 `invalid` with `errors[].pointer = /qr/customColour`         |
+| Server-rendered QR (optional) | `/connect/profiles/{id}/qr?format=png\|svg&src=qr&size=`                                       | GET    | –                 | image                                                                                   | session, owner         | Same rendering as the client (`qrcode`, quiet zone 4, optional Kedak mark) for print shops and the team module's bulk export | QR library (`segno` / `qrcode` in Python) | The browser renders today; only needed for bulk/print            |
+| Change username               | existing `PATCH /connect/profiles/{id}` (`slug`) and `GET /connect/profiles/slug-availability` | –      | –                 | –                                                                                       | session                | See Profiles. Keep the old slug as a **redirect for 90 days** so printed QR codes don't break immediately                    | –                                         | The UI warns that printed codes use the old username             |
 
 Rules: QR codes encode the profile URL `https://{connect-domain}/@{slug}?src=qr`. NFC cards
 never encode the slug (see below), so username changes don't affect them.
@@ -835,11 +862,12 @@ never encode the slug (see below), so username changes don't affect them.
 <a id="wallet-passes"></a>
 
 ### Wallet passes
-| Feature | Proposed endpoint | Method | Request | Response | Auth | Backend functionality | Dependencies | Notes |
-|---|---|---|---|---|---|---|---|---|
-| Apple Wallet pass | `/connect/profiles/{id}/wallet/apple` | POST | – | `application/vnd.apple.pkpass` binary (`Content-Disposition: attachment; filename=kedak-{slug}.pkpass`) | session, owner | Build `pass.json` (generic style: primary = name, secondary = title/company, header = profile label, barcode `PKBarcodeFormatQR` with `?src=wallet` URL, `serialNumber` = profile id, `authenticationToken`, `webServiceURL`), add icon/logo/thumbnail images (@1x/@2x/@3x, photo or initials), write `manifest.json` (SHA-1 of every file), sign the manifest (PKCS#7 detached) with the Pass Type ID certificate + Apple WWDR intermediate, zip as `.pkpass` | Apple Developer Program account, Pass Type ID (`pass.site.kedak.connect`), its signing certificate + private key in Secret Manager, Apple WWDR G4 certificate | Throttle per user. Never expose the key to the client |
-| Apple pass web service | `/connect/wallet/apple/v1/devices/{deviceId}/registrations/{passTypeId}/{serial}` (POST/DELETE), `/v1/devices/{deviceId}/registrations/{passTypeId}` (GET), `/v1/passes/{passTypeId}/{serial}` (GET), `/v1/log` (POST) | per Apple spec | Apple's | Apple's | `ApplePass {authenticationToken}` header | Register devices, return updated passes; on profile save send an APNs push (pass type topic) so Wallet fetches the new pass | APNs with the pass certificate | Optional for v1: passes still work without updates |
-| Google Wallet pass | `/connect/profiles/{id}/wallet/google` | POST | – | `{ saveUrl: "https://pay.google.com/gp/v/save/{jwt}" }` | session, owner | Ensure a Generic **class** exists (`{issuerId}.kedak_connect_profile`), create/patch the Generic **object** `{issuerId}.{profileId}` (cardTitle, header = name, subheader = title, textModules, heroImage/logo, barcode QR `?src=wallet`), sign a JWT (`typ: savetowallet`, `aud: google`, `origins` = connect domain) with the service account key | Google Wallet API issuer account (approved for production), Google Cloud service account with the Wallet Object Issuer role, key in Secret Manager | Updating the object on profile save updates saved passes automatically |
+
+| Feature                | Proposed endpoint                                                                                                                                                                                                      | Method         | Request | Response                                                                                                | Auth                                     | Backend functionality                                                                                                                                                                                                                                                                                                                                                                                                                                          | Dependencies                                                                                                                                                  | Notes                                                                  |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | ------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Apple Wallet pass      | `/connect/profiles/{id}/wallet/apple`                                                                                                                                                                                  | POST           | –       | `application/vnd.apple.pkpass` binary (`Content-Disposition: attachment; filename=kedak-{slug}.pkpass`) | session, owner                           | Build `pass.json` (generic style: primary = name, secondary = title/company, header = profile label, barcode `PKBarcodeFormatQR` with `?src=wallet` URL, `serialNumber` = profile id, `authenticationToken`, `webServiceURL`), add icon/logo/thumbnail images (@1x/@2x/@3x, photo or initials), write `manifest.json` (SHA-1 of every file), sign the manifest (PKCS#7 detached) with the Pass Type ID certificate + Apple WWDR intermediate, zip as `.pkpass` | Apple Developer Program account, Pass Type ID (`pass.site.kedak.connect`), its signing certificate + private key in Secret Manager, Apple WWDR G4 certificate | Throttle per user. Never expose the key to the client                  |
+| Apple pass web service | `/connect/wallet/apple/v1/devices/{deviceId}/registrations/{passTypeId}/{serial}` (POST/DELETE), `/v1/devices/{deviceId}/registrations/{passTypeId}` (GET), `/v1/passes/{passTypeId}/{serial}` (GET), `/v1/log` (POST) | per Apple spec | Apple's | Apple's                                                                                                 | `ApplePass {authenticationToken}` header | Register devices, return updated passes; on profile save send an APNs push (pass type topic) so Wallet fetches the new pass                                                                                                                                                                                                                                                                                                                                    | APNs with the pass certificate                                                                                                                                | Optional for v1: passes still work without updates                     |
+| Google Wallet pass     | `/connect/profiles/{id}/wallet/google`                                                                                                                                                                                 | POST           | –       | `{ saveUrl: "https://pay.google.com/gp/v/save/{jwt}" }`                                                 | session, owner                           | Ensure a Generic **class** exists (`{issuerId}.kedak_connect_profile`), create/patch the Generic **object** `{issuerId}.{profileId}` (cardTitle, header = name, subheader = title, textModules, heroImage/logo, barcode QR `?src=wallet`), sign a JWT (`typ: savetowallet`, `aud: google`, `origins` = connect domain) with the service account key                                                                                                            | Google Wallet API issuer account (approved for production), Google Cloud service account with the Wallet Object Issuer role, key in Secret Manager            | Updating the object on profile save updates saved passes automatically |
 
 Current UI: both buttons call `addToWallet()`, which throws `PendingIntegrationError`; the page
 shows the `PendingIntegration` panel. Never return a fake pass.
@@ -849,27 +877,29 @@ shows the `PendingIntegration` panel. Never return a fake pass.
 <a id="nfc-cards"></a>
 
 ### NFC cards
-| Feature | Proposed endpoint | Method | Request | Response | Auth | Backend functionality | Dependencies | Notes |
-|---|---|---|---|---|---|---|---|---|
-| List my cards | `/connect/cards?status=` | GET | – | `{ data: NfcCard[], nextCursor }` | session | Cards owned by the account (and team cards for `cards.manage`) | – | Status filter: `active`, `unassigned`, `lost`, `deactivated` |
-| Get card | `/connect/cards/{id}` | GET | – | `NfcCard` | session, owner | – | – | 404 if not the caller's |
-| Register card | `/connect/cards` | POST | `{ serial, label?, profileId? }` | `NfcCard` (201) | session | Normalise serial (`KD-NFC-000000`), look it up in the shop's production records, set `finish` from the order line, claim it for the account | Shop API: order items store card serials at production (new `serial` field on the card/production job) | 422 `invalid` (`/serial`), 409 `duplicate` (already yours), 409 `registered_elsewhere`, 404 `unknown_serial` |
-| Update card | `/connect/cards/{id}` | PATCH | `{ label?, profileId?, memberId? }` | `NfcCard` | session, owner / `cards.manage` | Label 1–40 chars; assigning a profile/member to an unassigned card makes it `active`, clearing both makes it `unassigned`; lost/deactivated keep their status | – | `profileId` must belong to the account; `memberId` to the team |
-| Change status | `/connect/cards/{id}/status` | POST | `{ action: 'lose' \| 'deactivate' \| 'reactivate' }` | `NfcCard` | session, owner | Allowed: active/unassigned → lose or deactivate; lost/deactivated → reactivate (→ active if assigned, else unassigned) | – | 409 `invalid_transition`. Audit every change |
-| Remove card | `/connect/cards/{id}` | DELETE | – | 204 | session, owner | Unlink from the account; the serial can be registered again | – | Confirmed in the UI |
-| Tap redirect | `/c/{serial}` (public, on the connect domain) | GET | – | 302 → `https://{connect-domain}/@{slug}?src=nfc` | none | Look up the card; `active` → redirect to the assigned profile (or the member's profile) and count the tap (`taps += 1`, `lastTapAt`, analytics event `source: nfc`); `unassigned` → "card not set up yet" page with a claim link; `lost` → "this card was reported lost" page; `deactivated` → "card inactive" page; unknown → 404 page | Edge caching off; bot/duplicate filtering (same IP within 10 s) | Each card is programmed **once** at production with this URL (NDEF URI record), so reassigning never needs an NFC write |
-| Link serials to shop orders | shop: `PATCH /ops/orders/{ref}/items/{id}` with `cardSerial` | PATCH | `{ cardSerial }` | order item | staff (production) | Production staff record the serial when encoding the chip; optional auto-claim for the ordering account | Shop production job page | Lets "Register card" verify ownership and pick the finish |
+
+| Feature                     | Proposed endpoint                                            | Method | Request                                              | Response                                         | Auth                            | Backend functionality                                                                                                                                                                                                                                                                                                                   | Dependencies                                                                                           | Notes                                                                                                                   |
+| --------------------------- | ------------------------------------------------------------ | ------ | ---------------------------------------------------- | ------------------------------------------------ | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| List my cards               | `/connect/cards?status=`                                     | GET    | –                                                    | `{ data: NfcCard[], nextCursor }`                | session                         | Cards owned by the account (and team cards for `cards.manage`)                                                                                                                                                                                                                                                                          | –                                                                                                      | Status filter: `active`, `unassigned`, `lost`, `deactivated`                                                            |
+| Get card                    | `/connect/cards/{id}`                                        | GET    | –                                                    | `NfcCard`                                        | session, owner                  | –                                                                                                                                                                                                                                                                                                                                       | –                                                                                                      | 404 if not the caller's                                                                                                 |
+| Register card               | `/connect/cards`                                             | POST   | `{ serial, label?, profileId? }`                     | `NfcCard` (201)                                  | session                         | Normalise serial (`KD-NFC-000000`), look it up in the shop's production records, set `finish` from the order line, claim it for the account                                                                                                                                                                                             | Shop API: order items store card serials at production (new `serial` field on the card/production job) | 422 `invalid` (`/serial`), 409 `duplicate` (already yours), 409 `registered_elsewhere`, 404 `unknown_serial`            |
+| Update card                 | `/connect/cards/{id}`                                        | PATCH  | `{ label?, profileId?, memberId? }`                  | `NfcCard`                                        | session, owner / `cards.manage` | Label 1–40 chars; assigning a profile/member to an unassigned card makes it `active`, clearing both makes it `unassigned`; lost/deactivated keep their status                                                                                                                                                                           | –                                                                                                      | `profileId` must belong to the account; `memberId` to the team                                                          |
+| Change status               | `/connect/cards/{id}/status`                                 | POST   | `{ action: 'lose' \| 'deactivate' \| 'reactivate' }` | `NfcCard`                                        | session, owner                  | Allowed: active/unassigned → lose or deactivate; lost/deactivated → reactivate (→ active if assigned, else unassigned)                                                                                                                                                                                                                  | –                                                                                                      | 409 `invalid_transition`. Audit every change                                                                            |
+| Remove card                 | `/connect/cards/{id}`                                        | DELETE | –                                                    | 204                                              | session, owner                  | Unlink from the account; the serial can be registered again                                                                                                                                                                                                                                                                             | –                                                                                                      | Confirmed in the UI                                                                                                     |
+| Tap redirect                | `/c/{serial}` (public, on the connect domain)                | GET    | –                                                    | 302 → `https://{connect-domain}/@{slug}?src=nfc` | none                            | Look up the card; `active` → redirect to the assigned profile (or the member's profile) and count the tap (`taps += 1`, `lastTapAt`, analytics event `source: nfc`); `unassigned` → "card not set up yet" page with a claim link; `lost` → "this card was reported lost" page; `deactivated` → "card inactive" page; unknown → 404 page | Edge caching off; bot/duplicate filtering (same IP within 10 s)                                        | Each card is programmed **once** at production with this URL (NDEF URI record), so reassigning never needs an NFC write |
+| Link serials to shop orders | shop: `PATCH /ops/orders/{ref}/items/{id}` with `cardSerial` | PATCH  | `{ cardSerial }`                                     | order item                                       | staff (production)              | Production staff record the serial when encoding the chip; optional auto-claim for the ordering account                                                                                                                                                                                                                                 | Shop production job page                                                                               | Lets "Register card" verify ownership and pick the finish                                                               |
 
 ---
 
 <a id="email-signature"></a>
 
 ### Email signature
-| Feature | Proposed endpoint | Method | Request | Response | Auth | Backend functionality | Dependencies | Notes |
-|---|---|---|---|---|---|---|---|---|
-| Save signature settings | `/connect/profiles/{id}/share-settings` | PATCH | `{ signature: { template, accent, font, fields } }` | share settings | session, owner | Validate: name ≥ 2 chars, email format, accent `#rrggbb`, button text when the profile link is on | – | 422 with pointers `/signature/fields/fullName` etc. |
-| Hosted signature images | `/connect/uploads` | POST (multipart) | `file`, `purpose: 'signature'` | `{ id, url }` | session | Store, resize (photo 160×160, logo max 240 wide, PNG/JPEG), serve from a **public, cacheable https URL** (no signed/expiring URLs: emails live forever) | Object storage + CDN (e.g. Cloudinary / GCS bucket) | Until this exists the mock keeps data URLs and the UI warns that some email apps hide them |
-| Click tracking | public profile events with `source: 'email-signature'` | – | – | – | none | Already covered by the `?src=email-signature` link | – | No tracking pixels in signatures |
+
+| Feature                 | Proposed endpoint                                      | Method           | Request                                             | Response       | Auth           | Backend functionality                                                                                                                                   | Dependencies                                        | Notes                                                                                      |
+| ----------------------- | ------------------------------------------------------ | ---------------- | --------------------------------------------------- | -------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Save signature settings | `/connect/profiles/{id}/share-settings`                | PATCH            | `{ signature: { template, accent, font, fields } }` | share settings | session, owner | Validate: name ≥ 2 chars, email format, accent `#rrggbb`, button text when the profile link is on                                                       | –                                                   | 422 with pointers `/signature/fields/fullName` etc.                                        |
+| Hosted signature images | `/connect/uploads`                                     | POST (multipart) | `file`, `purpose: 'signature'`                      | `{ id, url }`  | session        | Store, resize (photo 160×160, logo max 240 wide, PNG/JPEG), serve from a **public, cacheable https URL** (no signed/expiring URLs: emails live forever) | Object storage + CDN (e.g. Cloudinary / GCS bucket) | Until this exists the mock keeps data URLs and the UI warns that some email apps hide them |
+| Click tracking          | public profile events with `source: 'email-signature'` | –                | –                                                   | –              | none           | Already covered by the `?src=email-signature` link                                                                                                      | –                                                   | No tracking pixels in signatures                                                           |
 
 The HTML itself is generated client-side by `buildSignatureHtml()` (tables, inline styles, no
 classes or scripts, absolute https links, escaped values) and needs no endpoint.
@@ -879,10 +909,11 @@ classes or scripts, absolute https links, escaped values) and needs no endpoint.
 <a id="virtual-backgrounds"></a>
 
 ### Virtual backgrounds
-| Feature | Proposed endpoint | Method | Request | Response | Auth | Backend functionality | Dependencies | Notes |
-|---|---|---|---|---|---|---|---|---|
-| Save background settings | `/connect/profiles/{id}/share-settings` | PATCH | `{ background: { template, showQr, position, showPhoto, showLogo } }` | share settings | session, owner | Validate template key and booleans | – | – |
-| Server rendering (optional) | `/connect/profiles/{id}/backgrounds/render` | POST | `BackgroundSettings` | `image/png` 1920×1080 | session, owner | Same templates rendered server-side (e.g. Pillow / headless canvas) for team bulk downloads with each member's details | Fonts licensed for server use | The browser renders on `<canvas>` today; images must be CORS-enabled (`Access-Control-Allow-Origin`) so canvas export isn't tainted |
+
+| Feature                     | Proposed endpoint                           | Method | Request                                                               | Response              | Auth           | Backend functionality                                                                                                  | Dependencies                  | Notes                                                                                                                               |
+| --------------------------- | ------------------------------------------- | ------ | --------------------------------------------------------------------- | --------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Save background settings    | `/connect/profiles/{id}/share-settings`     | PATCH  | `{ background: { template, showQr, position, showPhoto, showLogo } }` | share settings        | session, owner | Validate template key and booleans                                                                                     | –                             | –                                                                                                                                   |
+| Server rendering (optional) | `/connect/profiles/{id}/backgrounds/render` | POST   | `BackgroundSettings`                                                  | `image/png` 1920×1080 | session, owner | Same templates rendered server-side (e.g. Pillow / headless canvas) for team bulk downloads with each member's details | Fonts licensed for server use | The browser renders on `<canvas>` today; images must be CORS-enabled (`Access-Control-Allow-Origin`) so canvas export isn't tainted |
 
 QR codes on backgrounds encode `?src=link`.
 
@@ -1108,4 +1139,3 @@ Rules:
   frontend shows `PendingIntegration` for both until they exist.
 - Rate limits: invitations as above; exports 10/hour per team; other writes use the API's
   default throttle.
-

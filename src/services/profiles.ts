@@ -5,10 +5,11 @@
  * POST /connect/profiles/{id}/primary, POST /connect/profiles/{id}/duplicate,
  * GET /connect/profiles/slug-availability, POST /connect/uploads (purpose photo|cover|logo|
  * gallery|company-logo|file|signature), GET /connect/public/profiles/{slug},
- * POST /connect/public/profiles/{slug}/events. Team directory data comes from the Team
+ * POST /connect/public/profiles/{slug}/events (with utm* and referrerDomain). Team directory data comes from the Team
  * endpoints via src/services/team.ts.
  */
 import type { CustomLink, EmbeddedVideo, Profile, ProfileInput, SocialLink } from '../types/network'
+import type { Acquisition } from './attribution'
 import { ServiceError } from './errors'
 import { get, del, patch, post, problemFrom } from './http'
 import { exampleProfile } from './exampleProfile'
@@ -396,7 +397,7 @@ export function recordPublicEvent(
     kind: 'view' | 'click' | 'save-contact'
     linkId?: string
     source?: string
-  },
+  } & Acquisition,
 ) {
   if (accountId === EXAMPLE_ACCOUNT) return
   const slug = publicSlugs.get(event.profileId) ?? publicSlugs.get(accountId) ?? accountId
@@ -404,6 +405,10 @@ export function recordPublicEvent(
   const body: Record<string, string> = { kind: event.kind }
   if (event.linkId) body.linkId = event.linkId
   if (event.source && (EVENT_SOURCES as string[]).includes(event.source)) body.source = event.source
+  for (const key of ['utmSource', 'utmMedium', 'utmCampaign', 'referrerDomain'] as const) {
+    const value = event[key]
+    if (value) body[key] = value.slice(0, key === 'referrerDomain' ? 253 : 100)
+  }
   void post(`/connect/public/profiles/${encodeURIComponent(slug)}/events`, body).catch(
     () => undefined,
   )

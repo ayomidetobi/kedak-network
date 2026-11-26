@@ -6,8 +6,12 @@ import { createApp } from 'vue'
 import App from './App.vue'
 import { queryClient } from './queries/query-client'
 import { router } from './router'
+import { captureFirstTouch } from './services/attribution'
 import { KedakAura } from './theme'
 import './style.css'
+
+// First visit's UTM/referrer/landing page, kept in localStorage (no cookie) for sign-up attribution.
+captureFirstTouch()
 
 createApp(App)
   .use(createPinia())

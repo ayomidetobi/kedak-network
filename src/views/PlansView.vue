@@ -22,12 +22,13 @@ import {
 import {
   LIMIT_LABELS,
   PLAN_LIMITS,
-  PLANS,
-  YEARLY_DISCOUNT_PERCENT,
+  visiblePlans,
+  yearlyDiscountPercent,
   planPrice,
   type BillingInterval,
   type LimitKey,
 } from '../features/plans'
+import { usePublicPlans } from '../queries/plans'
 import {
   useFeatures,
   usePreviewResetAccess,
@@ -47,6 +48,9 @@ const route = useRoute()
 const router = useRouter()
 const toast = useToast()
 const features = useFeatures()
+usePublicPlans()
+/** Plans offered now (Kedak may hide Free), with current prices from GET /connect/plans. */
+const plans = computed(() => visiblePlans())
 const checkout = useStartCheckout()
 const setOverride = usePreviewSetOverride()
 const setFlag = usePreviewSetFlag()
@@ -61,7 +65,7 @@ const returnTo = computed(() => {
   return typeof from === 'string' && from.startsWith('/app') ? from : null
 })
 
-/** Billing period for the plan cards; yearly saves YEARLY_DISCOUNT_PERCENT. Kept in ?billing=. */
+/** Billing period for the plan cards; yearly saves yearlyDiscountPercent(). Kept in ?billing=. */
 const interval = ref<BillingInterval>(
   ['month', 'monthly'].includes(String(route.query.billing)) ? 'month' : 'year',
 )
@@ -212,14 +216,14 @@ function statusFor(key: FeatureKey) {
           :aria-checked="interval === 'year'"
           @click="setInterval('year')"
         >
-          Yearly <span class="plans-save-pill">Save {{ YEARLY_DISCOUNT_PERCENT }}%</span>
+          Yearly <span class="plans-save-pill">Save {{ yearlyDiscountPercent() }}%</span>
         </button>
       </div>
     </div>
 
     <div class="plans-grid">
       <article
-        v-for="plan in PLANS"
+        v-for="plan in plans"
         :key="plan.key"
         class="info-card plans-card"
         :class="{
@@ -276,19 +280,19 @@ function statusFor(key: FeatureKey) {
           <thead>
             <tr>
               <th scope="col">Feature</th>
-              <th v-for="plan in PLANS" :key="plan.key" scope="col">{{ plan.name }}</th>
+              <th v-for="plan in plans" :key="plan.key" scope="col">{{ plan.name }}</th>
             </tr>
           </thead>
           <tbody v-for="group in rowsByCategory" :key="group.category">
             <tr class="plans-table-group">
-              <th :colspan="PLANS.length + 1" scope="rowgroup">{{ group.category }}</th>
+              <th :colspan="plans.length + 1" scope="rowgroup">{{ group.category }}</th>
             </tr>
             <tr v-for="key in group.keys" :key="key" :class="{ 'is-focus': key === focusFeature }">
               <th scope="row">
                 <strong>{{ FEATURES[key].label }}</strong>
                 <small>{{ FEATURES[key].description }}</small>
               </th>
-              <td v-for="plan in PLANS" :key="plan.key">
+              <td v-for="plan in plans" :key="plan.key">
                 <i
                   v-if="FEATURES[key].plans.includes(plan.key)"
                   class="pi pi-check plans-yes"

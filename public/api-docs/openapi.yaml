@@ -559,7 +559,7 @@ paths:
         - Public
       operationId: recordProfileEvent
       summary: Record a profile event
-      description: Sent by the public page; not sent when the owner views their own profile. Dedupe views per visitor per profile (30 minutes), throttle per IP, ignore bots, drop unknown `linkId`. Superseded by `POST /connect/public/events` per the Connections section; both are kept.
+      description: Sent by the public page; not sent when the owner views their own profile. Dedupe views per visitor per profile (30 minutes), throttle per IP, ignore bots, drop unknown `linkId`. Stored events also get country (IPinfo, from the trusted client IP), device/OS/browser families (from the User-Agent) and the cleaned UTM/referrer values; the IP and raw User-Agent are never stored. Superseded by `POST /connect/public/events` per the Connections section; both are kept.
       parameters:
         - name: slug
           in: path
@@ -1771,6 +1771,37 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /connect/attribution:
+    post:
+      tags:
+        - Analytics
+      operationId: recordSignupAttribution
+      summary: Record how a new account found Kedak Connect
+      description: "Sent once right after a successful sign-up (email or Google) with the first-touch values the site kept in localStorage. First write wins (idempotent); accounts created more than 24 hours ago are ignored (`recorded: false`), so a Google sign-in of an existing account changes nothing. Throttled per user (10/hour). Aggregate use only (ops Audience page, account detail)."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AttributionRequest"
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      responses:
+        "200":
+          description: Accepted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttributionResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
   /connect/integrations:
     get:
       tags:
@@ -5297,6 +5328,22 @@ components:
           description: Link/file id, or `phone`, `email`, `website`, `company-website`. Dropped if not on the profile.
         source:
           $ref: "#/components/schemas/ShareSource"
+        utmSource:
+          type: string
+          description: utm_source of the public page URL. Stored trimmed and lowercase (max 100); unusable values are dropped.
+          maxLength: 300
+        utmMedium:
+          type: string
+          description: utm_medium (same rules).
+          maxLength: 300
+        utmCampaign:
+          type: string
+          description: utm_campaign (same rules).
+          maxLength: 300
+        referrerDomain:
+          type: string
+          description: Referring site host (from document.referrer). Our own site, IPs and junk are dropped.
+          maxLength: 2048
     PublicEventWithSlugRequest:
       type: object
       required:
@@ -5315,6 +5362,59 @@ components:
           type: string
         source:
           $ref: "#/components/schemas/ShareSource"
+        utmSource:
+          type: string
+          description: utm_source of the public page URL. Stored trimmed and lowercase (max 100); unusable values are dropped.
+          maxLength: 300
+        utmMedium:
+          type: string
+          description: utm_medium (same rules).
+          maxLength: 300
+        utmCampaign:
+          type: string
+          description: utm_campaign (same rules).
+          maxLength: 300
+        referrerDomain:
+          type: string
+          description: Referring site host (from document.referrer). Our own site, IPs and junk are dropped.
+          maxLength: 2048
+    AttributionRequest:
+      type: object
+      description: First touch kept by the Connect site in localStorage (no cookie) since the first visit.
+      required: []
+      properties:
+        utmSource:
+          type: string
+          description: First visit utm_source (cleaned like event values).
+          maxLength: 300
+        utmMedium:
+          type: string
+          maxLength: 300
+        utmCampaign:
+          type: string
+          maxLength: 300
+        referrerDomain:
+          type: string
+          description: First visit referring site host.
+          maxLength: 2048
+        landingPath:
+          type: string
+          description: First page path; the query string and secrets after /invite, /reset-password are dropped.
+          maxLength: 2048
+        firstSeenAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: Ignored when in the future or older than 400 days.
+    AttributionResult:
+      type: object
+      required:
+        - recorded
+      properties:
+        recorded:
+          type: boolean
+          description: False when a first touch already exists or the account is older than 24 hours.
     PublicTeamMember:
       type: object
       required:

@@ -8,6 +8,7 @@ import { useTheme } from '../../../composables/useTheme'
 import { useProfiles, usePublicProfile, usePublicTeam } from '../../../queries/profiles'
 import { toVCard } from '../../../services/contacts'
 import { errorMessage, ServiceError } from '../../../services/errors'
+import { pageAcquisition } from '../../../services/attribution'
 import { EVENT_SOURCES, recordPublicEvent, type EventSource } from '../../../services/profiles'
 import { useAuthStore } from '../../../stores/auth'
 import { copyText, downloadFile } from '../../../utils/clipboard'
@@ -59,6 +60,10 @@ const source = computed<EventSource>(() => {
   return (EVENT_SOURCES as string[]).includes(value) ? (value as EventSource) : 'link'
 })
 
+// Campaign (utm_* in this page's URL) and referring site, sent with every event (aggregate
+// audience analytics; no cookie, the API keeps only cleaned values).
+const acquisition = pageAcquisition()
+
 function track(kind: 'view' | 'click' | 'save-contact', linkId?: string) {
   if (!data.value || ownProfile.value) return
   recordPublicEvent(data.value.accountId, {
@@ -66,6 +71,7 @@ function track(kind: 'view' | 'click' | 'save-contact', linkId?: string) {
     kind,
     linkId,
     source: source.value,
+    ...acquisition,
   })
 }
 
@@ -150,7 +156,10 @@ const qrOpen = ref(false)
 const lightboxIndex = ref<number | null>(null)
 
 const notFound = computed(
-  () => query.error.value instanceof ServiceError && query.error.value.code === 'not_found',
+  // Suspended owners' pages (403 profile_unavailable) read the same as missing ones.
+  () =>
+    query.error.value instanceof ServiceError &&
+    ['not_found', 'profile_unavailable'].includes(query.error.value.code),
 )
 const backdrop = computed(() => ({
   '--profile-accent': expandHex(profile.value?.branding.accent ?? '') || '#c4622d',

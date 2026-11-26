@@ -1,14 +1,18 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter, type RouteLocationNormalized } from 'vue-router'
+import Button from 'primevue/button'
 import BarsLoader from '../components/BarsLoader.vue'
+import NoticePanel from '../components/NoticePanel.vue'
 import BrandMark from '../components/BrandMark.vue'
 import PersonAvatar from '../components/PersonAvatar.vue'
 import { useTheme } from '../composables/useTheme'
+import { accountSuspended } from '../services/accountStatus'
 import { useProfiles } from '../queries/profiles'
 import { useAuthStore } from '../stores/auth'
 import { useFeatures } from '../features/useFeatures'
 import { ROUTE_FEATURES } from '../router'
+import { opsHome } from '../modules/ops/access'
 import { NAV_FOOTER, NAV_SECTIONS } from './navigation'
 
 /** Only routes that exist (a module can ship later without breaking the sidebar). */
@@ -138,6 +142,9 @@ async function signOut() {
                 <strong>{{ auth.account?.name }}</strong>
                 <small>{{ auth.account?.email }}</small>
               </p>
+              <RouterLink v-if="auth.isStaff" :to="opsHome(auth.role)" role="menuitem">
+                <i class="pi pi-shield" aria-hidden="true"></i> Kedak Ops
+              </RouterLink>
               <RouterLink :to="{ name: 'settings' }" role="menuitem">
                 <i class="pi pi-cog" aria-hidden="true"></i> Settings
               </RouterLink>
@@ -193,6 +200,10 @@ async function signOut() {
                 {{ features.planName.value }}
               </span>
             </RouterLink>
+            <RouterLink v-if="auth.isStaff" :to="opsHome(auth.role)" class="connect-nav-link">
+              <i class="pi pi-shield" aria-hidden="true"></i>
+              <span>Kedak Ops</span>
+            </RouterLink>
           </div>
         </nav>
       </aside>
@@ -205,7 +216,27 @@ async function signOut() {
       ></button>
 
       <div class="connect-content">
-        <RouterView v-slot="{ Component }">
+        <main v-if="accountSuspended" class="journey-main">
+          <NoticePanel
+            title="Your Kedak Connect account is suspended."
+            tone="warning"
+            icon="pi pi-lock"
+            :level="1"
+          >
+            Kedak has paused this account, so its workspace and public profiles are unavailable.
+            Your Kedak shop account isn’t affected. To find out more or ask for it to be restored,
+            contact Kedak support.
+            <template #actions>
+              <Button
+                class="kedak-action"
+                label="Sign out"
+                :loading="signingOut"
+                @click="signOut"
+              />
+            </template>
+          </NoticePanel>
+        </main>
+        <RouterView v-else v-slot="{ Component }">
           <main v-if="pending || !Component" class="journey-main page-loader" aria-busy="true">
             <BarsLoader size="large" label="Loading page" />
           </main>

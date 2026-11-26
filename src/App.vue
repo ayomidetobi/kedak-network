@@ -24,7 +24,8 @@ function settle() {
 
 const stopBefore = router.beforeEach((to, from) => {
   clearTimeout(loaderTimer)
-  if (to.path !== from.path) loaderTimer = setTimeout(() => (pendingRoute.value = to), LOADER_DELAY_MS)
+  if (to.path !== from.path)
+    loaderTimer = setTimeout(() => (pendingRoute.value = to), LOADER_DELAY_MS)
 })
 const stopAfter = router.afterEach(settle)
 const stopError = router.onError(settle)
@@ -37,7 +38,9 @@ onBeforeUnmount(() => {
 
 /** The workspace has its own shell; public profiles are full-bleed like a phone card. */
 const chrome = computed(() => {
-  if (route.path.startsWith('/app')) return 'workspace'
+  // /app and /ops each render their own shell (WorkspaceLayout, OpsLayout).
+  if (route.path.startsWith('/app') || route.path === '/ops' || route.path.startsWith('/ops/'))
+    return 'workspace'
   if (route.name === 'public-profile') return 'bare'
   return 'public'
 })

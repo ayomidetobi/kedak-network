@@ -1,5 +1,6 @@
 import { AxiosError, AxiosHeaders, type AxiosAdapter, type InternalAxiosRequestConfig } from 'axios'
 import { describe, expect, it } from 'vitest'
+import { accountSuspended, clearAccountSuspended } from './accountStatus'
 import { NotFoundError, NotSignedInError, PendingIntegrationError, ServiceError } from './errors'
 import { createHttpClient, pointerField, problemFrom, toServiceError } from './http'
 
@@ -23,6 +24,16 @@ const problem = (status: number, code: string, extra: Record<string, unknown> = 
 })
 
 describe('toServiceError', () => {
+  it('flags a suspended account (403 account_suspended) for the workspace screen', () => {
+    clearAccountSuspended()
+    const error = toServiceError(axiosError(403, problem(403, 'account_suspended')))
+    expect(error.code).toBe('account_suspended')
+    expect(accountSuspended.value).toBe(true)
+    clearAccountSuspended()
+    toServiceError(axiosError(403, problem(403, 'feature_not_in_plan')))
+    expect(accountSuspended.value).toBe(false)
+  })
+
   it('maps 422 field errors keyed by the last pointer segment', () => {
     const error = toServiceError(
       axiosError(

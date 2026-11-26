@@ -10,11 +10,16 @@ export type Id = string
 
 // --- Account -----------------------------------------------------------------------------
 
+/** Kedak-wide role from /auth/me `access.role` (admin = superuser). Staff roles open /ops. */
+export type AccountRole = 'customer' | 'production' | 'ops' | 'admin'
+
 export interface Account {
   id: Id
   name: string
   email: string
   createdAt: string
+  /** Display only: the API enforces every permission. Defaults to 'customer'. */
+  role: AccountRole
 }
 
 // --- Profiles ----------------------------------------------------------------------------
@@ -72,6 +77,12 @@ export interface ProfileFile {
 export type CardTone = 'dark' | 'light'
 export type CardStyle = 'default' | 'clay' | 'neu'
 
+/** A moderation hold set by Kedak staff: why and when (the staff member stays internal). */
+export interface StaffHold {
+  reason: string
+  at: string
+}
+
 export interface ProfileBranding {
   /** Hex colour used for the profile header and buttons. */
   accent: string
@@ -119,6 +130,11 @@ export interface Profile {
    * Turning it off never blocks the direct profile link.
    */
   discoverable: boolean
+  /**
+   * Kedak staff moderation holds (owner view only). While set, the owner can't publish the
+   * profile / turn people search back on (the API answers 409 staff_hold).
+   */
+  staffHolds?: { publish: StaffHold | null; discovery: StaffHold | null }
   fullName: string
   jobTitle: string
   company: string

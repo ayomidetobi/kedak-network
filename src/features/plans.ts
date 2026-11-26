@@ -1,6 +1,7 @@
+import { reactive } from 'vue'
 import type { PlanKey } from './catalog'
 
-/** Subscription plans. Prices are display copy; billing itself lives on the server. */
+/** Subscription plans (names and copy). Current prices: planPrice(); offered plans: visiblePlans(). */
 export interface PlanDefinition {
   key: PlanKey
   name: string
@@ -57,18 +58,104 @@ export function planByKey(key: PlanKey): PlanDefinition {
   return PLANS.find((plan) => plan.key === key) ?? PLANS[0]!
 }
 
-// --- Billing intervals ------------------------------------------------------------------------
+// --- Billing intervals and live prices ------------------------------------------------------
 
 export type BillingInterval = 'month' | 'year'
 
-/** Yearly billing discount, in percent. Change it here: every price and "Save X%" label follows. */
+/**
+ * Code defaults for the yearly discount (percent) and list prices (EUR per month, per member for
+ * Team). Kedak admins change the real values in Ops (Plans & features); the API serves them on
+ * `GET /connect/plans`. These defaults only show until that answer arrives (or if it fails).
+ */
 export const YEARLY_DISCOUNT_PERCENT = 20
 
-/** List prices in EUR per month (per member for Team). Billing itself lives on the server. */
 export const PLAN_PRICING: Record<PlanKey, { monthly: number; perMember: boolean }> = {
   free: { monthly: 0, perMember: false },
   pro: { monthly: 8, perMember: false },
   team: { monthly: 6, perMember: true },
+}
+
+/** `GET /connect/plans` (public, cached): visible plans only, money in minor units. */
+export interface PublicPlan {
+  key: PlanKey
+  name: string
+  perMember: boolean
+  prices: {
+    month: { amount: number; currency: string }
+    year: { amount: number; currency: string }
+  }
+  yearlyPerMonth: { amount: number; currency: string }
+  yearlyDiscountPercent: number
+}
+
+export interface PublicPlanCatalogue {
+  data: PublicPlan[]
+  yearlyDiscountPercent: number
+}
+
+interface LivePlanPrice {
+  /** EUR per month (per member for Team). */
+  monthly: number
+  /** EUR per month with yearly billing. */
+  yearlyPerMonth: number
+  /** EUR charged per year. */
+  yearly: number
+  perMember: boolean
+}
+
+function defaultPrice(key: PlanKey): LivePlanPrice {
+  const { monthly, perMember } = PLAN_PRICING[key]
+  const yearlyPerMonth = Math.round(monthly * (100 - YEARLY_DISCOUNT_PERCENT)) / 100
+  return { monthly, yearlyPerMonth, yearly: Math.round(yearlyPerMonth * 1200) / 100, perMember }
+}
+
+/**
+ * The prices every pricing surface reads. Starts from the code defaults; `applyPlanCatalogue`
+ * (called by `usePublicPlans`, src/queries/plans.ts) swaps in the API's values, and every
+ * `planPrice()` / `visiblePlans()` / `yearlyDiscountPercent()` reader updates reactively.
+ */
+const live = reactive({
+  discount: YEARLY_DISCOUNT_PERCENT,
+  prices: {
+    free: defaultPrice('free'),
+    pro: defaultPrice('pro'),
+    team: defaultPrice('team'),
+  } as Record<PlanKey, LivePlanPrice>,
+  visible: ['free', 'pro', 'team'] as PlanKey[],
+})
+
+export function applyPlanCatalogue(catalogue: PublicPlanCatalogue): void {
+  const euros = (amount: number) => amount / 100
+  live.discount = catalogue.yearlyDiscountPercent
+  live.visible = PLANS.map((plan) => plan.key).filter((key) =>
+    catalogue.data.some((item) => item.key === key),
+  )
+  for (const item of catalogue.data) {
+    if (!(item.key in live.prices)) continue
+    live.prices[item.key] = {
+      monthly: euros(item.prices.month.amount),
+      yearlyPerMonth: euros(item.yearlyPerMonth.amount),
+      yearly: euros(item.prices.year.amount),
+      perMember: item.perMember,
+    }
+  }
+}
+
+/** Back to the code defaults (tests). */
+export function resetPlanCatalogue(): void {
+  live.discount = YEARLY_DISCOUNT_PERCENT
+  live.visible = ['free', 'pro', 'team']
+  for (const key of ['free', 'pro', 'team'] as PlanKey[]) live.prices[key] = defaultPrice(key)
+}
+
+/** The yearly discount every paid plan shares right now, in percent. */
+export function yearlyDiscountPercent(): number {
+  return live.discount
+}
+
+/** Plans offered to new customers (Kedak may hide Free), in catalogue order. */
+export function visiblePlans(): PlanDefinition[] {
+  return PLANS.filter((plan) => live.visible.includes(plan.key))
 }
 
 export interface PlanPrice {
@@ -88,15 +175,15 @@ export interface PlanPrice {
 
 const euros = (value: number) => `€${Number.isInteger(value) ? value : value.toFixed(2)}`
 
-/** One plan's price for a billing interval (yearly = monthly price less the yearly discount). */
+/** One plan's current price for a billing interval (yearly = monthly less the yearly discount). */
 export function planPrice(key: PlanKey, interval: BillingInterval): PlanPrice {
-  const { monthly, perMember } = PLAN_PRICING[key]
+  const { monthly, yearlyPerMonth, yearly: billed, perMember } = live.prices[key]
   if (monthly === 0) {
     return { perMonth: 0, billedYearly: null, amount: '€0', period: '', note: '', savingPercent: 0 }
   }
   const yearly = interval === 'year'
-  const perMonth = yearly ? Math.round(monthly * (100 - YEARLY_DISCOUNT_PERCENT)) / 100 : monthly
-  const billedYearly = yearly ? Math.round(perMonth * 12 * 100) / 100 : null
+  const perMonth = yearly ? yearlyPerMonth : monthly
+  const billedYearly = yearly ? billed : null
   return {
     perMonth,
     billedYearly,
@@ -106,6 +193,6 @@ export function planPrice(key: PlanKey, interval: BillingInterval): PlanPrice {
       billedYearly !== null
         ? `${euros(billedYearly)}${perMember ? ' per member' : ''} billed yearly`
         : 'Billed monthly',
-    savingPercent: yearly ? YEARLY_DISCOUNT_PERCENT : 0,
+    savingPercent: yearly ? live.discount : 0,
   }
 }

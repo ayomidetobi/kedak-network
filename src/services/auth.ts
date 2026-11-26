@@ -6,7 +6,7 @@
  * secret is stored here.
  *
  */
-import type { Account } from '../types/network'
+import type { Account, AccountRole } from '../types/network'
 import { NotSignedInError, ServiceError } from './errors'
 import { get, patch, post, problemFrom, resetCsrf } from './http'
 
@@ -28,6 +28,16 @@ export interface ApiUser {
   emailVerified?: boolean
   createdAt?: string
   dateJoined?: string
+  /** Core addition (accounts UserSerializer): role is customer, production, ops or admin. */
+  access?: { role?: string; staff?: boolean; roles?: string[] }
+}
+
+const ROLES: readonly AccountRole[] = ['customer', 'production', 'ops', 'admin']
+
+/** `access.role` from the API, or 'customer' when missing or unknown. */
+export function roleOf(user: Pick<ApiUser, 'access'>): AccountRole {
+  const role = user.access?.role as AccountRole | undefined
+  return role && ROLES.includes(role) ? role : 'customer'
 }
 
 interface ApiSession {
@@ -42,6 +52,7 @@ export function toAccount(user: ApiUser): Account {
     email: user.email,
     // The core User payload has no join date yet (proposed addition); keep the type's shape.
     createdAt: user.createdAt ?? user.dateJoined ?? '',
+    role: roleOf(user),
   }
 }
 

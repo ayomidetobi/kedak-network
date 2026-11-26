@@ -31,11 +31,13 @@ import {
   type VoucherFormat,
 } from '../marketing/gift/gift'
 import type { FaqItem } from '../marketing/types'
+import { usePublicPlans } from '../queries/plans'
 
 /** Public Gift page. Purchases and redemption need the API, so they explain that, never fake it. */
 
 // --- Currency (remembered; defaults to GBP for en-GB browsers) ---
 const STORAGE_KEY = 'kedak-gift-currency'
+usePublicPlans() // gift prices follow the current Pro price
 
 function initialCurrency(): GiftCurrency {
   try {

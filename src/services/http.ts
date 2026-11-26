@@ -21,6 +21,7 @@ import axios, {
   type AxiosRequestConfig,
   type InternalAxiosRequestConfig,
 } from 'axios'
+import { markAccountSuspended } from './accountStatus'
 import { NotFoundError, NotSignedInError, PendingIntegrationError, ServiceError } from './errors'
 
 export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? '/api/v1'
@@ -244,6 +245,13 @@ export function toServiceError(error: unknown): ServiceError {
         ? problem.feature
         : featureFromUrl(error.config?.url)
     return withCause(new PendingIntegrationError(feature, detail || undefined), failure)
+  }
+  if (status === 403 && code === 'account_suspended') {
+    markAccountSuspended()
+    return withCause(
+      new ServiceError(detail || 'Your Kedak Connect account is suspended.', code),
+      failure,
+    )
   }
   if (status === 403 && FEATURE_CODES.has(code)) {
     return withCause(

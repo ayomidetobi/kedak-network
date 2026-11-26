@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { FEATURES } from '../../features/catalog'
 import { computed } from 'vue'
-import { LIMIT_LABELS, PLANS, planPrice, type BillingInterval } from '../../features/plans'
+import { LIMIT_LABELS, planPrice, visiblePlans, type BillingInterval } from '../../features/plans'
+import { usePublicPlans } from '../../queries/plans'
 import { COMPARISON_GROUPS, includes, LIMIT_ORDER, limitValue } from '../pricing'
 
 /** Full plan comparison, generated from the catalog (one row per released feature). */
 const props = withDefaults(defineProps<{ interval?: BillingInterval }>(), { interval: 'year' })
+usePublicPlans()
 const plans = computed(() =>
-  PLANS.map((plan) => ({ ...plan, priceParts: planPrice(plan.key, props.interval) })),
+  visiblePlans().map((plan) => ({ ...plan, priceParts: planPrice(plan.key, props.interval) })),
 )
 </script>
 

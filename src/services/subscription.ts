@@ -14,7 +14,7 @@
  */
 import type { FeatureKey, PlanKey } from '../features/catalog'
 import { FEATURES } from '../features/catalog'
-import type { BillingInterval } from '../features/plans'
+import type { BillingInterval, PublicPlanCatalogue } from '../features/plans'
 import type { Entitlements, OverrideMode } from '../features/access'
 import { ServiceError } from './errors'
 import { del, get, post, put } from './http'
@@ -157,4 +157,15 @@ export async function publicFeatures(slug: string): Promise<{ showKedakBadge: bo
   } catch {
     return { showKedakBadge: true }
   }
+}
+
+// --- Public plan catalogue -------------------------------------------------------------------
+
+/**
+ * `GET /connect/plans` (public, cached on the server and for 60 s in the browser): the plans
+ * offered right now with their current prices and the yearly discount. Hidden plans (Kedak may
+ * hide Free) are left out. Read it through `usePublicPlans` (src/queries/plans.ts).
+ */
+export function getPublicPlans(): Promise<PublicPlanCatalogue> {
+  return get<PublicPlanCatalogue>('/connect/plans')
 }

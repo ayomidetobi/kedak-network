@@ -1,8 +1,12 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
+import { clearAccountSuspended } from '../services/accountStatus'
 import * as authApi from '../services/auth'
 import { queryClient } from '../queries/query-client'
-import type { Account } from '../types/network'
+import type { Account, AccountRole } from '../types/network'
+
+/** Roles that open the ops area (/ops). */
+export type StaffRole = Exclude<AccountRole, 'customer'>
 
 /**
  * Who is signed in. The session lives in the API (HTTP-only cookies, see services/auth.ts); this store mirrors
@@ -14,6 +18,14 @@ export const useAuthStore = defineStore('auth', () => {
 
   const isSignedIn = computed(() => account.value !== null)
   const firstName = computed(() => account.value?.name.split(' ')[0] ?? '')
+  /** Display only (from /auth/me access.role); the API enforces every permission. */
+  const role = computed<AccountRole>(() => account.value?.role ?? 'customer')
+  const isStaff = computed(() => role.value !== 'customer')
+  const isAdmin = computed(() => role.value === 'admin')
+  /** The staff role, or null for customers and signed-out visitors. */
+  const staffRole = computed<StaffRole | null>(() =>
+    role.value === 'customer' ? null : role.value,
+  )
 
   async function restore() {
     if (restored.value) return
@@ -26,6 +38,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   function signedIn(next: Account) {
+    clearAccountSuspended()
     queryClient.clear()
     account.value = next
     restored.value = true
@@ -55,6 +68,7 @@ export const useAuthStore = defineStore('auth', () => {
   async function signOut() {
     await authApi.logOut()
     account.value = null
+    clearAccountSuspended()
     queryClient.clear()
   }
 
@@ -63,6 +77,10 @@ export const useAuthStore = defineStore('auth', () => {
     restored,
     isSignedIn,
     firstName,
+    role,
+    isStaff,
+    isAdmin,
+    staffRole,
     restore,
     logIn,
     signUp,

@@ -1,0 +1,2068 @@
+/* ==========================================================================
+   Ops & Admin (/ops): staff shell, shared ops components, Overview.
+   Builders: add your page's blocks at the end under a `/* Section */
+` comment.
+   ========================================================================== */
+
+/* Tokens: status tones (ok has no shop equivalent, so it is defined here) */
+:root {
+  --kedak-ops-ok-background: #ecf6ef;
+  --kedak-ops-ok-border: #c7e3cf;
+  --kedak-ops-ok-text: #1f6b3a;
+}
+
+:root.kedak-dark {
+  --kedak-ops-ok-background: #1b2c21;
+  --kedak-ops-ok-border: #2f5a3c;
+  --kedak-ops-ok-text: #9fd8b0;
+}
+
+/* Shell (OpsLayout.vue) */
+.ops-brand-badge {
+  margin-left: 2px;
+  padding: 2px 8px;
+  border: 1px solid var(--kedak-copper-panel-border);
+  border-radius: 999px;
+  background: var(--kedak-copper-panel-background);
+  color: var(--kedak-copper-panel-text);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+:root.kedak-dark .ops-brand-badge,
+:root.kedak-dark .ops-role-pill {
+  border-color: var(--kedak-status-pending-border);
+  background: var(--kedak-status-pending-background);
+  color: var(--kedak-status-pending-text);
+}
+
+.ops-role-pill {
+  justify-self: start;
+  margin-top: 6px;
+  padding: 1px 8px;
+  border: 1px solid var(--kedak-copper-panel-border);
+  border-radius: 999px;
+  background: var(--kedak-copper-panel-background);
+  color: var(--kedak-copper-panel-text);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.ops-nav-role {
+  margin: 10px 12px 0;
+  color: var(--kedak-secondary);
+  font-size: 12px;
+}
+
+.ops-nav-role strong {
+  color: var(--kedak-text);
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .ops-workspace .connect-topbar-link span {
+    display: none;
+  }
+}
+
+/* Status and plan badges (StatusBadge.vue, PlanBadge.vue) */
+.ops-badge,
+.ops-plan-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border: 1px solid var(--kedak-status-complete-border);
+  border-radius: 999px;
+  background: var(--kedak-status-complete-background);
+  color: var(--kedak-status-complete-text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.ops-badge .pi {
+  font-size: 11px;
+}
+
+.ops-badge.is-ok {
+  border-color: var(--kedak-ops-ok-border);
+  background: var(--kedak-ops-ok-background);
+  color: var(--kedak-ops-ok-text);
+}
+
+.ops-badge.is-info {
+  border-color: var(--kedak-message-info-border);
+  background: var(--kedak-message-info-background);
+  color: var(--kedak-message-info-text);
+}
+
+.ops-badge.is-warn {
+  border-color: var(--kedak-status-pending-border);
+  background: var(--kedak-status-pending-background);
+  color: var(--kedak-status-pending-text);
+}
+
+.ops-badge.is-danger {
+  border-color: var(--kedak-danger-soft-border);
+  background: var(--kedak-danger-soft-background);
+  color: var(--kedak-danger-soft-text);
+}
+
+.ops-plan-badge.is-pro,
+.ops-plan-badge.is-team {
+  border-color: var(--kedak-copper-panel-border);
+  background: var(--kedak-copper-panel-background);
+  color: var(--kedak-copper-panel-text);
+}
+
+:root.kedak-dark .ops-plan-badge.is-pro,
+:root.kedak-dark .ops-plan-badge.is-team {
+  border-color: var(--kedak-status-pending-border);
+  background: var(--kedak-status-pending-background);
+  color: var(--kedak-status-pending-text);
+}
+
+/* List head (OpsListToolbar.vue) */
+.ops-list-toolbar h2 {
+  margin: 0;
+}
+
+.ops-list-toolbar .ops-search-busy {
+  position: absolute;
+  right: 12px;
+  display: inline-flex;
+  color: var(--accent);
+  font-size: 13px;
+}
+
+.ops-list-toolbar .ops-search input {
+  padding-right: 36px;
+}
+
+/* Type-to-confirm (ConfirmTyped.vue) */
+.ops-confirm-copy {
+  margin: 0;
+  color: var(--kedak-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Panels shared by ops pages */
+.ops-page .info-card.ops-panel + .info-card.ops-panel {
+  margin-top: 16px;
+}
+
+.ops-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin-bottom: 14px;
+}
+
+.ops-panel-head h2 {
+  margin: 0;
+}
+
+.ops-panel-meta {
+  color: var(--kedak-secondary);
+  font-size: 13px;
+}
+
+/* Counts by status (Overview cards panel) */
+.ops-count-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ops-count-list li + li {
+  border-top: 1px solid var(--kedak-border);
+}
+
+.ops-count-list a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 -8px;
+  padding: 10px 8px;
+  border-radius: 10px;
+  color: var(--kedak-text);
+  text-decoration: none;
+}
+
+.ops-count-list a:hover {
+  background: var(--kedak-subtle);
+}
+
+.ops-count-list a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.ops-count-list strong {
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Small number tiles (Overview plans). The shop's `.ops-facts` (label | value rows) is for detail pages. */
+.ops-mini-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 12px;
+}
+
+.ops-mini-facts div {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--kedak-border);
+  border-radius: 10px;
+}
+
+.ops-mini-facts dt {
+  color: var(--kedak-secondary);
+  font-size: 12px;
+}
+
+.ops-mini-facts dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Audit rows (AuditEntryRow.vue) */
+.ops-audit-target {
+  color: var(--kedak-secondary);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+/* The shop's .ops-row switches to a 5-column order grid at 900px; audit rows stay two columns. */
+.ops-audit-row .ops-row,
+.ops-audit-row div.ops-row:hover {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.ops-audit-row div.ops-row:hover {
+  background: none;
+}
+
+.ops-audit-row .ops-row-meta {
+  grid-row: 1;
+  grid-column: 2;
+  text-align: right;
+}
+
+/* Overview */
+.ops-overview-stats .ops-stat {
+  min-width: 0;
+}
+
+.ops-overview-stats .people-stat-detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ops-overview-layout {
+  margin-top: 16px;
+}
+
+.ops-overview-layout .order-secondary > .info-card + .info-card {
+  margin-top: 16px;
+}
+
+@media (max-width: 479px) {
+  .ops-overview-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Accounts (OpsAccountsView.vue, OpsAccountView.vue, components/accounts/*) */
+.ops-accounts-list {
+  margin-top: 16px;
+}
+
+.ops-accounts-filters {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ops-accounts-filters .kedak-select {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+
+@media (max-width: 699px) {
+  .ops-accounts-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ops-accounts-filters .kedak-select:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.ops-accounts-table {
+  transition: opacity 150ms ease;
+}
+
+.ops-accounts-table.is-stale {
+  opacity: 0.6;
+}
+
+.ops-empty .text-link {
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Phone: account (full), badges (full), then a 2 x 2 grid of figures. */
+.people-item.ops-account-item {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ops-account-badges {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 760px) {
+  .people-table-head.ops-account-item,
+  .people-item.ops-account-item {
+    grid-template-columns:
+      minmax(200px, 2.4fr) minmax(130px, 1.3fr) 64px 56px
+      minmax(96px, 0.9fr) 16px;
+  }
+
+  .ops-account-badges {
+    grid-column: auto;
+  }
+}
+
+@media (min-width: 1100px) {
+  .people-table-head.ops-account-item,
+  .people-item.ops-account-item {
+    grid-template-columns:
+      minmax(220px, 2.4fr) minmax(140px, 1.3fr) 64px 56px
+      minmax(100px, 0.9fr) minmax(100px, 0.9fr) 16px;
+  }
+}
+
+/* One account */
+.ops-account-header .person-title {
+  align-items: flex-start;
+}
+
+.ops-account-avatar {
+  flex: none;
+}
+
+.ops-account-title {
+  min-width: 0;
+}
+
+.ops-account-email {
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+
+.ops-account-summary .people-stat-detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ops-account-summary .ops-stat {
+  min-width: 0;
+}
+
+.ops-account-layout .order-secondary > .info-card + .info-card,
+.ops-account-layout .order-primary > .info-card + .info-card {
+  margin-top: 16px;
+}
+
+.ops-account .notice-panel {
+  margin-top: 16px;
+}
+
+/* Lists inside account panels */
+.ops-acct-list {
+  display: grid;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.ops-acct-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 0;
+}
+
+.ops-acct-item + .ops-acct-item {
+  border-top: 1px solid var(--kedak-border);
+}
+
+.ops-acct-main {
+  display: grid;
+  flex: 1 1 240px;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ops-acct-main strong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.ops-acct-main small {
+  color: var(--kedak-secondary);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.ops-acct-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.ops-acct-dim {
+  color: var(--kedak-secondary);
+  font-size: 12px;
+}
+
+.ops-acct-hold {
+  font-style: italic;
+}
+
+.ops-acct-slug {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.ops-acct-slug .pi {
+  font-size: 10px;
+}
+
+.ops-acct-slug:focus-visible,
+.ops-acct-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.ops-acct-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ops-acct-link {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  gap: 12px;
+  margin: -12px -8px;
+  padding: 12px 8px;
+  border-radius: 10px;
+  color: var(--kedak-text);
+  text-decoration: none;
+}
+
+a.ops-acct-link:hover {
+  background: var(--kedak-subtle);
+}
+
+.ops-acct-link .ops-row-chevron {
+  display: inline-block;
+}
+
+.ops-acct-serial {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 14px;
+}
+
+.ops-acct-sub-copy {
+  margin-left: 8px;
+}
+
+.ops-acct-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ops-acct-form {
+  display: grid;
+  gap: 14px;
+  margin-top: 4px;
+  padding-top: 14px;
+  border-top: 1px solid var(--kedak-border);
+}
+
+.ops-acct-form .p-inputtext,
+.ops-acct-form .p-textarea,
+.ops-acct-form .kedak-select {
+  width: 100%;
+}
+
+.ops-end-date {
+  display: grid;
+  gap: 8px;
+}
+
+.ops-acct-form .settings-note,
+.ops-acct-form .upload-error {
+  margin: 0;
+}
+
+.person-action.ops-acct-danger-action .pi {
+  color: var(--kedak-danger-soft-text);
+}
+
+.ops-acct-delete {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--kedak-border);
+}
+
+.ops-acct-delete h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.ops-acct-delete .settings-note {
+  margin: 0 0 12px;
+}
+
+/* Subscriptions (OpsSubscriptionsView.vue, components/subscriptions/*) */
+.ops-subscriptions .notice-panel {
+  margin-bottom: 16px;
+}
+
+.ops-sub-panel {
+  margin-top: 16px;
+}
+
+.ops-sub-filters .kedak-select,
+.ops-audit-filters .kedak-select {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+
+.ops-clear-filters {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--kedak-secondary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ops-clear-filters:hover {
+  background: var(--kedak-subtle);
+  color: var(--kedak-text);
+}
+
+.ops-clear-filters:focus-visible,
+.ops-chip button:focus-visible,
+.ops-external-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.ops-clear-filters .pi {
+  font-size: 11px;
+}
+
+.ops-sub-rows,
+.ops-override-rows,
+.ops-audit-list {
+  transition: opacity 150ms ease;
+}
+
+.ops-sub-rows.is-stale,
+.ops-override-rows.is-stale,
+.ops-audit-list.is-stale {
+  opacity: 0.6;
+}
+
+/* Phone: account full width, then badges, then billing | renewal, provider, actions. */
+.ops-sub-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 10px 16px;
+  padding: 14px 0;
+}
+
+.ops-sub-account,
+.ops-sub-billing,
+.ops-sub-dates,
+.ops-override-account,
+.ops-override-feature,
+.ops-override-mode,
+.ops-override-note {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ops-sub-account strong,
+.ops-sub-billing strong,
+.ops-sub-dates strong,
+.ops-override-account strong,
+.ops-override-feature strong {
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.ops-sub-account a,
+.ops-override-account a {
+  color: var(--kedak-text);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 3px;
+}
+
+.ops-sub-account small,
+.ops-sub-billing small,
+.ops-sub-dates small,
+.ops-override-account small,
+.ops-override-feature small,
+.ops-override-mode small,
+.ops-override-note small {
+  overflow: hidden;
+  color: var(--kedak-secondary);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ops-sub-account,
+.ops-sub-badges,
+.ops-sub-provider,
+.ops-sub-actions {
+  grid-column: 1 / -1;
+}
+
+.ops-sub-badges,
+.ops-sub-provider,
+.ops-sub-actions,
+.ops-override-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+}
+
+.ops-sub-actions .p-button,
+.ops-override-actions .p-button {
+  width: auto;
+}
+
+.ops-external-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 4px;
+  color: var(--kedak-text);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 3px;
+}
+
+.ops-external-link .pi {
+  color: var(--accent);
+  font-size: 11px;
+}
+
+@media (min-width: 1000px) {
+  .ops-sub-row {
+    grid-template-columns:
+      minmax(0, 1.5fr) minmax(0, 1.4fr) minmax(0, 1fr) minmax(max-content, 1.2fr)
+      minmax(0, 0.9fr);
+  }
+
+  .ops-sub-dates strong {
+    white-space: nowrap;
+  }
+
+  .ops-sub-account,
+  .ops-sub-badges,
+  .ops-sub-provider {
+    grid-column: auto;
+  }
+
+  .ops-sub-provider {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .ops-sub-actions {
+    justify-content: flex-end;
+  }
+}
+
+/* Plans (OpsPlansView.vue, components/plans/*) */
+.ops-plans .info-card.ops-panel + .info-card.ops-panel {
+  margin-top: 16px;
+}
+
+.ops-plans .notice-panel {
+  margin-bottom: 12px;
+}
+
+.ops-flag-group + .ops-flag-group {
+  margin-top: 18px;
+}
+
+.ops-flag-group h3 {
+  margin: 0 0 2px;
+  color: var(--kedak-secondary);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Phone: feature (full), state, then the switch and reset. */
+.ops-flag-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 12px 0;
+  transition: opacity 150ms ease;
+}
+
+.ops-flag-row.is-busy {
+  opacity: 0.6;
+}
+
+.ops-flag-main {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ops-flag-main label {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ops-flag-main strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ops-flag-main small,
+.ops-flag-state small {
+  color: var(--kedak-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.ops-flag-main code,
+.ops-override-feature code,
+.ops-audit-facts code {
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+
+.ops-flag-plans {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ops-flag-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+.ops-flag-overrides .pi {
+  margin-right: 4px;
+  font-size: 11px;
+}
+
+.ops-flag-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 12px;
+}
+
+.ops-flag-controls .p-button {
+  width: auto;
+}
+
+.ops-flag-row.is-off .ops-flag-main strong {
+  color: var(--kedak-secondary);
+}
+
+@media (min-width: 1000px) {
+  .ops-flag-row {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) auto;
+  }
+
+  .ops-flag-main {
+    grid-column: auto;
+  }
+
+  .ops-flag-state {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.ops-override-intro {
+  margin: 12px 0 0;
+}
+
+.ops-override-foot {
+  margin: 8px 0 0;
+}
+
+/* Phone: account | feature, then mode | note, actions. */
+.ops-override-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 10px 16px;
+  padding: 14px 0;
+}
+
+.ops-override-mode {
+  justify-items: start;
+}
+
+.ops-override-note span {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+
+.ops-override-actions {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 1000px) {
+  .ops-override-row {
+    grid-template-columns:
+      minmax(0, 1.4fr) minmax(0, 1.3fr) minmax(0, 0.9fr) minmax(0, 1.6fr)
+      auto;
+  }
+
+  .ops-override-actions {
+    grid-column: auto;
+    justify-content: flex-end;
+  }
+}
+
+/* Audit (OpsAuditView.vue, components/audit/*) */
+.ops-audit-panel .ops-queue-head .p-button {
+  width: auto;
+}
+
+.ops-audit-dates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 12px;
+  margin: -8px 0 16px;
+}
+
+.ops-audit-dates .people-field {
+  flex: 1 1 160px;
+  margin: 0;
+}
+
+.ops-audit-dates .ops-field-error {
+  flex: 1 1 100%;
+}
+
+.ops-audit-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: -6px 0 12px;
+}
+
+.ops-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 32px;
+  padding: 0 4px 0 10px;
+  border: 1px solid var(--kedak-copper-panel-border);
+  border-radius: 999px;
+  background: var(--kedak-copper-panel-background);
+  color: var(--kedak-copper-panel-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ops-chip > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ops-chip .pi {
+  font-size: 11px;
+}
+
+.ops-chip button {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.ops-chip button:hover {
+  background: color-mix(in srgb, currentcolor 12%, transparent);
+}
+
+:root.kedak-dark .ops-chip {
+  border-color: var(--kedak-status-pending-border);
+  background: var(--kedak-status-pending-background);
+  color: var(--kedak-status-pending-text);
+}
+
+button.ops-row.ops-audit-open {
+  width: calc(100% + 20px);
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.ops-row.ops-audit-open:hover {
+  background: var(--kedak-subtle);
+}
+
+.ops-audit-facts {
+  margin-bottom: 8px;
+}
+
+.ops-audit-facts dd small {
+  color: var(--kedak-secondary);
+}
+
+.ops-audit-role {
+  margin-left: 6px;
+  vertical-align: 1px;
+}
+
+.ops-audit-subhead {
+  margin: 14px 0 8px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.ops-audit-changes {
+  display: grid;
+  border: 1px solid var(--kedak-border);
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.ops-audit-change {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr) 14px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+.ops-audit-change + .ops-audit-change {
+  border-top: 1px solid var(--kedak-border);
+}
+
+.ops-audit-change.is-head {
+  color: var(--kedak-secondary);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ops-audit-change > span {
+  overflow-wrap: anywhere;
+}
+
+.ops-audit-field {
+  color: var(--kedak-secondary);
+}
+
+.ops-audit-before {
+  color: var(--kedak-danger-soft-text);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, currentcolor 50%, transparent);
+}
+
+.ops-audit-after {
+  color: var(--kedak-ops-ok-text);
+  font-weight: 600;
+}
+
+.ops-audit-change .pi {
+  color: var(--kedak-secondary);
+  font-size: 11px;
+}
+
+.ops-audit-note {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.ops-audit-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin-top: 10px;
+}
+
+/* Cards */
+
+.ops-cards-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+
+.ops-queue-head .ops-cards-filters .kedak-select.ops-sort {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+@media (min-width: 900px) {
+  .ops-queue-head .ops-cards-filters .kedak-select.ops-sort {
+    flex: 0 1 180px;
+  }
+}
+
+.ops-cards-listmeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 14px 0 6px;
+}
+
+.ops-cards-listmeta .settings-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.ops-cards-listmeta .ops-cards-export.p-button {
+  width: auto;
+  margin-top: 0;
+}
+
+.ops-rows.is-stale {
+  opacity: 0.6;
+  transition: opacity 150ms ease;
+}
+
+.ops-serial {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+/* Card rows: serial/owner | batch | status | taps | chevron */
+.ops-card-row .ops-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.ops-card-row .ops-row .ops-badge {
+  grid-row: 1;
+  grid-column: 2;
+  justify-self: end;
+}
+
+.ops-card-row .ops-card-taps {
+  grid-column: 2;
+  text-align: right;
+}
+
+.ops-card-row .ops-card-taps strong {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 900px) {
+  .ops-card-row .ops-row {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 120px 90px 16px;
+  }
+
+  .ops-card-row .ops-row .ops-badge,
+  .ops-card-row .ops-card-taps {
+    grid-row: auto;
+    grid-column: auto;
+  }
+
+  .ops-card-row .ops-row .ops-badge {
+    justify-self: start;
+  }
+
+  .ops-card-row .ops-card-batch {
+    text-align: left;
+  }
+}
+
+/* Card detail */
+.ops-card-layout,
+.ops-team-layout {
+  margin-top: 16px;
+}
+
+.ops-card-layout .order-secondary > .info-card + .info-card,
+.ops-team-layout .order-secondary > .info-card + .info-card {
+  margin-top: 16px;
+}
+
+.ops-card-sub {
+  display: block;
+  color: var(--kedak-secondary);
+  font-size: 12px;
+}
+
+.ops-card-url {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--kedak-border);
+  border-radius: 10px;
+  background: var(--kedak-subtle);
+}
+
+.ops-card-url > span {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.ops-card-url small {
+  color: var(--kedak-secondary);
+  font-size: 12px;
+}
+
+.ops-card-url code {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+
+.ops-card-url .p-button {
+  width: auto;
+}
+
+.ops-card-action-list {
+  display: grid;
+  gap: 8px;
+}
+
+.ops-card-action-list + .ops-card-action-list,
+.ops-card-actions .upload-error,
+.ops-card-actions .settings-note {
+  margin-top: 12px;
+}
+
+.ops-card-action-list + .ops-card-action-list {
+  padding-top: 12px;
+  border-top: 1px solid var(--kedak-border);
+}
+
+.ops-card-action-skeleton {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--kedak-border);
+  border-radius: 10px;
+}
+
+.ops-card-history {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ops-card-history li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
+  gap: 12px;
+  padding-bottom: 14px;
+}
+
+.ops-card-history li:not(:last-child)::before {
+  position: absolute;
+  top: 14px;
+  bottom: 0;
+  left: 5px;
+  width: 2px;
+  background: var(--kedak-border);
+  content: '';
+}
+
+.ops-card-history-dot {
+  width: 12px;
+  height: 12px;
+  margin-top: 4px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--kedak-surface);
+}
+
+.ops-card-history li > div {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.ops-card-history strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ops-card-history small {
+  color: var(--kedak-secondary);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.ops-card-history .ops-card-history-note {
+  color: var(--kedak-text);
+}
+
+/* Add cards dialog */
+.ops-batch-tabs {
+  margin: 0;
+}
+
+.ops-batch-range {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ops-batch-range .ops-batch-span {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.ops-batch-list {
+  display: grid;
+  gap: 10px;
+}
+
+.ops-batch-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.ops-batch-file small {
+  color: var(--kedak-secondary);
+  font-size: 12px;
+}
+
+.ops-batch-upload.kedak-outline-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  min-height: 38px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid var(--kedak-border);
+  border-radius: 10px;
+  color: var(--kedak-text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ops-batch-upload.kedak-outline-action:hover {
+  border-color: var(--kedak-copper-panel-border);
+}
+
+.ops-batch-upload.kedak-outline-action:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.ops-batch-check {
+  display: grid;
+  gap: 10px;
+}
+
+.ops-batch-check:empty {
+  display: none;
+}
+
+.ops-batch-check .settings-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.ops-batch-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ops-batch-counts li {
+  padding: 4px 10px;
+  border: 1px solid var(--kedak-border);
+  border-radius: 999px;
+  color: var(--kedak-secondary);
+  font-size: 12px;
+}
+
+.ops-batch-counts strong {
+  color: var(--kedak-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.ops-batch-counts li.is-warn {
+  border-color: var(--kedak-status-pending-border);
+  background: var(--kedak-status-pending-background);
+  color: var(--kedak-status-pending-text);
+}
+
+.ops-batch-counts li.is-danger {
+  border-color: var(--kedak-danger-soft-border);
+  background: var(--kedak-danger-soft-background);
+  color: var(--kedak-danger-soft-text);
+}
+
+.ops-batch-counts li.is-warn strong,
+.ops-batch-counts li.is-danger strong {
+  color: inherit;
+}
+
+.ops-batch-skip small {
+  overflow-wrap: anywhere;
+}
+
+.ops-batch-result {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+
+.ops-batch-result p {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.ops-batch-result small {
+  color: var(--kedak-secondary);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 479px) {
+  .ops-batch-range {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Reassign picker */
+.ops-account-picker .settings-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.ops-account-options {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ops-account-options .people-check {
+  align-items: center;
+}
+
+.ops-account-options .people-check > span {
+  min-width: 0;
+  flex: 1;
+}
+
+.ops-account-options .people-check small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ops-account-options .people-check.is-disabled {
+  opacity: 0.6;
+}
+
+/* Teams */
+.ops-team-head {
+  display: none;
+}
+
+.ops-team-row .ops-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.ops-team-row .ops-row-main strong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.ops-team-row .ops-team-billing {
+  grid-row: 1;
+  grid-column: 2;
+  justify-self: end;
+}
+
+.ops-team-row .ops-team-seats strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.ops-team-row .ops-team-seats strong.is-full {
+  color: var(--kedak-status-pending-text);
+}
+
+.ops-team-row .ops-team-created {
+  grid-column: 2;
+  text-align: right;
+}
+
+@media (min-width: 900px) {
+  .ops-team-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) 150px 140px 160px 16px;
+    gap: 16px;
+    margin-top: 6px;
+    padding: 0 0 8px;
+    border-bottom: 1px solid var(--kedak-border);
+    color: var(--kedak-secondary);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .ops-team-row .ops-row {
+    grid-template-columns: minmax(0, 1.4fr) 150px 140px 160px 16px;
+  }
+
+  .ops-team-row .ops-team-billing,
+  .ops-team-row .ops-team-created {
+    grid-row: auto;
+    grid-column: auto;
+    justify-self: start;
+    text-align: left;
+  }
+
+  .ops-team-row .ops-team-seats {
+    text-align: left;
+  }
+}
+
+.ops-member-row .ops-row {
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+}
+
+.ops-member-row .ops-member-avatar {
+  grid-row: 1 / span 2;
+}
+
+.ops-member-row .ops-row-meta {
+  grid-row: 2;
+  grid-column: 2;
+}
+
+.ops-member-row .ops-row .ops-badge {
+  grid-row: 1;
+  grid-column: 3;
+  justify-self: end;
+}
+
+@media (min-width: 900px) {
+  .ops-member-row .ops-row {
+    grid-template-columns: 32px minmax(0, 1fr) 160px 110px;
+  }
+
+  .ops-member-row .ops-member-avatar,
+  .ops-member-row .ops-row-meta,
+  .ops-member-row .ops-row .ops-badge {
+    grid-row: auto;
+    grid-column: auto;
+  }
+
+  .ops-member-row .ops-row-meta {
+    text-align: left;
+  }
+
+  .ops-member-row .ops-row .ops-badge {
+    justify-self: start;
+  }
+}
+
+.ops-team-layout .order-primary > .notice-panel {
+  margin-bottom: 16px;
+}
+
+.ops-team-layout .info-card .text-link {
+  margin-top: 12px;
+}
+
+.ops-team-layout .ops-facts .ops-badge {
+  margin-right: 4px;
+}
+
+/* Cards & Teams dialogs: textareas fill the field like inputs */
+.ops-batch-dialog .people-field .p-textarea,
+.ops-confirm-dialog .people-field .p-textarea,
+.ops-reassign-dialog .people-field .p-textarea,
+.ops-team-dialog .people-field .p-textarea {
+  width: 100%;
+}
+
+/* Card rows on phones: serial | status, then batch | taps on one line */
+@media (max-width: 899px) {
+  .ops-card-row .ops-card-batch,
+  .ops-card-row .ops-card-taps {
+    grid-row: 2;
+  }
+
+  .ops-card-row .ops-card-batch {
+    grid-column: 1;
+    align-self: end;
+  }
+}
+
+/* Plans catalogue (components/plans/PlanRow.vue) */
+.ops-plan-rows {
+  margin-bottom: 4px;
+}
+
+.ops-plan-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 16px 0;
+  transition: opacity 150ms ease;
+}
+
+.ops-plan-row.is-busy {
+  opacity: 0.6;
+}
+
+.ops-plan-id {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ops-plan-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.ops-plan-tagline {
+  margin: 0;
+  color: var(--kedak-text);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.ops-plan-meta,
+.ops-plan-billed,
+.ops-plan-changed {
+  color: var(--kedak-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.ops-plan-pricing,
+.ops-plan-preview {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.ops-plan-pricing > div,
+.ops-plan-preview > div {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--kedak-subtle);
+}
+
+.ops-plan-pricing dt,
+.ops-plan-preview dt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  color: var(--kedak-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ops-plan-pricing dd,
+.ops-plan-preview dd {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  min-width: 0;
+}
+
+/* "€8 / month" on one line: amount in the value style, unit small and muted. */
+.ops-price {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.ops-price strong {
+  font-size: 19px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.ops-price small {
+  color: var(--kedak-secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.ops-plan-save {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--kedak-ops-ok-background);
+  color: var(--kedak-ops-ok-text);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.ops-plan-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  min-width: 0;
+}
+
+.ops-plan-visibility {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ops-plan-visibility.is-static {
+  color: var(--kedak-secondary);
+  cursor: default;
+}
+
+.ops-plan-visibility.is-static .pi {
+  font-size: 13px;
+}
+
+.ops-plan-row.is-hidden .ops-plan-visibility > span {
+  color: var(--kedak-status-pending-text);
+}
+
+.ops-plan-changed {
+  flex-basis: 100%;
+}
+
+@media (min-width: 1100px) {
+  .ops-plan-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(190px, 0.7fr);
+    align-items: center;
+    gap: 20px;
+  }
+
+  .ops-plan-side {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .ops-plan-changed {
+    flex-basis: auto;
+  }
+}
+
+/* Plan comparison: limits table and feature matrix (components/plans/PlanComparison.vue) */
+.ops-plan-compare {
+  margin: 12px 0 16px;
+}
+
+.settings-note.ops-plan-note {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+
+.ops-plan-compare-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin: 18px 0 8px;
+}
+
+.ops-plan-compare-head h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.ops-compare-toggle {
+  font-size: 13px;
+}
+
+/* Only the table scrolls sideways on narrow screens, never the page. */
+.ops-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--kedak-border);
+  border-radius: 12px;
+}
+
+.ops-compare-table {
+  width: 100%;
+  min-width: 280px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.ops-compare-table th,
+.ops-compare-table td {
+  padding: 9px 12px;
+  border-top: 1px solid var(--kedak-border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.ops-compare-table thead th {
+  border-top: 0;
+  background: var(--kedak-subtle);
+  color: var(--kedak-secondary);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.ops-compare-table th:not(:first-child),
+.ops-compare-table td {
+  width: 18%;
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.ops-compare-table tbody th {
+  font-weight: 500;
+}
+
+.ops-compare-table td {
+  font-weight: 600;
+}
+
+.ops-compare-table .is-muted,
+.ops-matrix-no {
+  color: var(--kedak-secondary);
+  font-weight: 500;
+}
+
+.ops-matrix-group th,
+.ops-matrix-group td {
+  background: var(--kedak-surface);
+}
+
+.ops-matrix-group-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--kedak-text);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.ops-matrix-group-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.ops-matrix-group-toggle .pi {
+  color: var(--kedak-secondary);
+  font-size: 11px;
+  transition: transform 150ms ease;
+}
+
+.ops-feature-matrix tbody.is-open .ops-matrix-group-toggle .pi {
+  transform: rotate(90deg);
+}
+
+.ops-matrix-count {
+  color: var(--kedak-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ops-matrix-count.is-full {
+  color: var(--kedak-ops-ok-text);
+}
+
+.ops-feature-matrix tbody tr:not(.ops-matrix-group) th {
+  padding-left: 31px;
+}
+
+.ops-feature-matrix tbody tr:not(.ops-matrix-group) th small {
+  display: block;
+  color: var(--kedak-secondary);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.ops-matrix-yes {
+  color: var(--kedak-ops-ok-text);
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .ops-compare-table th,
+  .ops-compare-table td {
+    padding: 8px;
+  }
+
+  .ops-feature-matrix tbody tr:not(.ops-matrix-group) th {
+    padding-left: 12px;
+  }
+
+  .ops-feature-matrix tbody tr:not(.ops-matrix-group) th small {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ops-matrix-group-toggle .pi,
+  .ops-plan-row {
+    transition: none;
+  }
+}
+
+/* Edit prices dialog (components/plans/PlanPriceDialog.vue) */
+.ops-plan-dialog-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 420px) {
+  .ops-plan-dialog-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Stat tiles across the ops area: smaller values (same weight) and grids wide enough that a
+   value like "€12,345.60" or "16 Nov 2026" always fits its tile. Customer pages keep theirs. */
+.ops-workspace .ops-stat {
+  min-width: 0;
+  gap: 10px;
+  padding: 14px;
+}
+
+.ops-workspace .ops-stat-copy {
+  min-width: 0;
+}
+
+.ops-workspace .ops-stat-copy strong {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ops-workspace .ops-stat-copy small {
+  line-height: 1.35;
+}
+
+.ops-workspace .ops-stats.ops-accounts-stats,
+.ops-workspace .ops-stats.ops-cards-stats,
+.ops-workspace .ops-stats.ops-sub-stats,
+.ops-workspace .ops-stats.ops-account-summary {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 760px) {
+  .ops-workspace .ops-stats.ops-accounts-stats,
+  .ops-workspace .ops-stats.ops-cards-stats,
+  .ops-workspace .ops-stats.ops-sub-stats,
+  .ops-workspace .ops-stats.ops-overview-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .ops-workspace .ops-stats.ops-account-summary {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1440px) {
+  .ops-workspace .ops-stats.ops-accounts-stats,
+  .ops-workspace .ops-stats.ops-cards-stats {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .ops-workspace .ops-stats {
+    gap: 10px;
+  }
+
+  .ops-workspace .ops-stat {
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .ops-workspace .ops-stat-copy strong {
+    font-size: 20px;
+  }
+}
+
+/* Audience & acquisition */
+.ops-audience-filters {
+  margin-bottom: 18px;
+}
+
+.ops-audience-export.kedak-outline-action {
+  width: auto;
+  margin: 0 0 0 auto;
+}
+
+.ops-audience-stats {
+  margin-bottom: 18px;
+}
+
+.ops-audience .ops-panel + .ops-audience-grid {
+  margin-top: 16px;
+}
+
+/* Grid cells line up: no stacking margin between cards in the same grid. */
+.ops-page .ops-audience-grid > .info-card.ops-panel {
+  margin-top: 0;
+}
+
+.ops-audience-note.settings-note {
+  margin-top: 20px;
+}
+
+.ops-attribution-value {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .ops-audience-export.kedak-outline-action {
+    margin-left: 0;
+  }
+
+  /* Paying / sign-ups already shows it; keeps the table inside a phone screen. */
+  .ops-audience-rate {
+    display: none;
+  }
+}

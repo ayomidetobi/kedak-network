@@ -4,12 +4,14 @@ import { discoveryRoutes } from './modules/discovery/routes'
 import { profilesRoutes } from './modules/profiles/routes'
 import { sharingRoutes } from './modules/sharing/routes'
 import { teamRoutes } from './modules/team/routes'
+import { opsRoutes } from './modules/ops/routes'
+import { opsRedirect } from './modules/ops/access'
 import { checkAccess } from './features/access'
 import type { FeatureKey } from './features/catalog'
 import { featureKeys } from './features/useFeatures'
 import { queryClient } from './queries/query-client'
 import { getAccess } from './services/subscription'
-import { useAuthStore } from './stores/auth'
+import { useAuthStore, type StaffRole } from './stores/auth'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -23,6 +25,8 @@ declare module 'vue-router' {
     navParent?: string
     /** Plan feature the page needs (overrides ROUTE_FEATURES). */
     feature?: FeatureKey
+    /** Ops pages (/ops): staff roles that may open the page (see modules/ops/access.ts). */
+    staffRoles?: StaffRole[]
   }
 }
 
@@ -172,6 +176,8 @@ const routes: RouteRecordRaw[] = [
       ...teamRoutes,
     ],
   },
+  // Staff area: own layout, roles from /auth/me (production: cards; ops: all but plans; admin: all).
+  ...opsRoutes,
   {
     path: '/:pathMatch(.*)*',
     name: 'not-found',
@@ -199,6 +205,10 @@ router.beforeEach(async (to) => {
     return { name: 'login', query: { redirect: to.fullPath } }
   }
   if (to.meta.guestOnly && auth.isSignedIn) return { name: 'dashboard' }
+  if (to.meta.staffRoles && auth.isSignedIn) {
+    const redirect = opsRedirect(auth.role, to.meta.staffRoles)
+    if (redirect) return redirect
+  }
   const feature = to.meta.feature ?? ROUTE_FEATURES[String(to.name)]
   if (feature && auth.isSignedIn) {
     const access = await queryClient.fetchQuery({

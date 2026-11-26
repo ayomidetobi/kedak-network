@@ -39,7 +39,21 @@ describe('continueWithGoogle', () => {
       name: 'Ada Lovelace',
       email: 'ada@example.com',
       createdAt: '2026-01-02T00:00:00Z',
+      role: 'customer',
     })
+  })
+
+  it('reads the staff role from access.role', async () => {
+    post.mockResolvedValue({
+      user: { ...user, access: { role: 'ops', staff: true, roles: ['ops'] } },
+      expiresAt: '2026-01-03T00:00:00Z',
+    })
+    expect((await continueWithGoogle('id-token')).role).toBe('ops')
+    post.mockResolvedValue({
+      user: { ...user, access: { role: 'wizard' } },
+      expiresAt: '2026-01-03T00:00:00Z',
+    })
+    expect((await continueWithGoogle('id-token')).role).toBe('customer')
   })
 
   it('maps 401 google_token_invalid to a Google message, not a password one', async () => {

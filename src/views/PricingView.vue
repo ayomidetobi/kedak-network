@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { YEARLY_DISCOUNT_PERCENT, type BillingInterval } from '../features/plans'
+import { yearlyDiscountPercent, type BillingInterval } from '../features/plans'
+import { usePublicPlans } from '../queries/plans'
 import BillingToggle from '../marketing/components/BillingToggle.vue'
 import MarketingCta from '../marketing/components/MarketingCta.vue'
 import MarketingFaq from '../marketing/components/MarketingFaq.vue'
@@ -26,7 +27,9 @@ watch(interval, (value) => {
   window.history.replaceState(window.history.state, '', url)
 })
 
-const faq: FaqItem[] = [
+usePublicPlans()
+
+const faq = computed<FaqItem[]>(() => [
   {
     question: 'Can I start without paying?',
     answer:
@@ -44,7 +47,7 @@ const faq: FaqItem[] = [
   },
   {
     question: 'How does yearly billing work?',
-    answer: `You pay for 12 months up front at ${YEARLY_DISCOUNT_PERCENT}% off the monthly price, and the plan renews once a year. You can switch between monthly and yearly at any time. Checkout launches with the full release; nothing is charged in the preview.`,
+    answer: `You pay for 12 months up front at ${yearlyDiscountPercent()}% off the monthly price, and the plan renews once a year. You can switch between monthly and yearly at any time. Checkout launches with the full release; nothing is charged in the preview.`,
   },
   {
     question: 'How do team seats work?',
@@ -61,7 +64,7 @@ const faq: FaqItem[] = [
     answer:
       'Nothing is deleted. Your profiles, contacts and notes are kept; features outside your new plan are paused until you upgrade again.',
   },
-]
+])
 </script>
 
 <template>

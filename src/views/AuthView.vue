@@ -12,6 +12,7 @@ import { useToast } from 'primevue/usetoast'
 import BarsLoader from '../components/BarsLoader.vue'
 import ProfileMock from '../components/ProfileMock.vue'
 import * as authApi from '../services/auth'
+import { sendSignupAttribution } from '../services/attribution'
 import { errorMessage, isPending } from '../services/errors'
 import { renderGoogleButton } from '../services/google'
 import { useAuthStore } from '../stores/auth'
@@ -94,7 +95,10 @@ function submitSignup(event: FormSubmitEvent) {
   const values = signupSchema.parse(event.values)
   void run(
     'email',
-    () => auth.signUp({ name: values.fullName, email: values.email, password: values.password }),
+    async () => {
+      await auth.signUp({ name: values.fullName, email: values.email, password: values.password })
+      void sendSignupAttribution() // first-touch UTM/referrer, once (analytics only)
+    },
     'Your account is ready',
   )
 }
@@ -110,7 +114,15 @@ const googleReady = ref(false)
 const googleUnavailable = ref<unknown>(null)
 
 function signInWithGoogle(idToken: string) {
-  void run('google', () => auth.logInWithGoogle(idToken), 'Signed in with Google')
+  void run(
+    'google',
+    async () => {
+      await auth.logInWithGoogle(idToken)
+      // New Google accounts get their first touch; the API ignores existing accounts.
+      void sendSignupAttribution()
+    },
+    'Signed in with Google',
+  )
 }
 
 async function mountGoogleButton() {

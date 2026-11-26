@@ -3,12 +3,14 @@ import { computed } from 'vue'
 import Button from 'primevue/button'
 import type { RouteLocationRaw } from 'vue-router'
 import { FEATURES, type PlanKey } from '../../features/catalog'
-import { PLANS, planPrice, type BillingInterval } from '../../features/plans'
+import { planPrice, visiblePlans, type BillingInterval } from '../../features/plans'
+import { usePublicPlans } from '../../queries/plans'
 import { useAuthStore } from '../../stores/auth'
 import { limitLines, planAdds, previousPlan } from '../pricing'
 
 /**
- * The three plan cards, built from features/plans.ts and catalog.ts. `compact` (landing teaser)
+ * The plan cards (the plans offered now, with current prices from GET /connect/plans), built
+ * with features/plans.ts and catalog.ts. `compact` (landing teaser)
  * shows a few highlights; the full version (pricing page) lists everything each plan adds.
  */
 const props = withDefaults(defineProps<{ compact?: boolean; interval?: BillingInterval }>(), {
@@ -17,10 +19,11 @@ const props = withDefaults(defineProps<{ compact?: boolean; interval?: BillingIn
 })
 
 const auth = useAuthStore()
+usePublicPlans()
 const COMPACT_FEATURES = 3
 
 const cards = computed(() =>
-  PLANS.map((plan) => {
+  visiblePlans().map((plan) => {
     const adds = planAdds(plan.key).map((key) => FEATURES[key].label)
     const previous = previousPlan(plan.key)
     return {

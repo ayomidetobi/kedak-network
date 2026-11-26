@@ -232,4 +232,21 @@ describe('profiles service (HTTP)', () => {
     mocked.post.mockRejectedValue(new Error('offline'))
     expect(() => recordPublicEvent('ana', { profileId: 'ana', kind: 'view' })).not.toThrow()
   })
+
+  it('sends campaign and referrer values with events, capped in length', () => {
+    mocked.post.mockResolvedValue(undefined)
+    recordPublicEvent('ana', {
+      profileId: 'ana',
+      kind: 'view',
+      utmSource: 'linkedin',
+      utmCampaign: 'x'.repeat(150),
+      referrerDomain: 'linkedin.com',
+    })
+    expect(mocked.post).toHaveBeenCalledWith('/connect/public/profiles/ana/events', {
+      kind: 'view',
+      utmSource: 'linkedin',
+      utmCampaign: 'x'.repeat(100),
+      referrerDomain: 'linkedin.com',
+    })
+  })
 })

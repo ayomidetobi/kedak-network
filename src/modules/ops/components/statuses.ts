@@ -1,0 +1,44 @@
+import type { AccountStatus, CardStatus, PlanKey, SubscriptionStatus } from '../types'
+
+/** Badge colours: ok = green, info = blue, warn = amber, danger = red, neutral = grey. */
+export type StatusTone = 'ok' | 'info' | 'warn' | 'danger' | 'neutral'
+export type StatusKind = 'account' | 'card' | 'subscription'
+
+interface StatusMeta {
+  label: string
+  tone: StatusTone
+  icon: string
+}
+
+/** One table for every status label and colour, so lists, details and filters agree. */
+export const STATUS_META = {
+  account: {
+    active: { label: 'Active', tone: 'ok', icon: 'pi pi-check-circle' },
+    suspended: { label: 'Suspended', tone: 'danger', icon: 'pi pi-ban' },
+  } satisfies Record<AccountStatus, StatusMeta>,
+  card: {
+    unclaimed: { label: 'In stock', tone: 'neutral', icon: 'pi pi-box' },
+    active: { label: 'Active', tone: 'ok', icon: 'pi pi-check-circle' },
+    unassigned: { label: 'No profile', tone: 'info', icon: 'pi pi-link' },
+    lost: { label: 'Lost', tone: 'warn', icon: 'pi pi-exclamation-triangle' },
+    deactivated: { label: 'Deactivated', tone: 'danger', icon: 'pi pi-power-off' },
+  } satisfies Record<CardStatus, StatusMeta>,
+  subscription: {
+    active: { label: 'Active', tone: 'ok', icon: 'pi pi-check-circle' },
+    trialing: { label: 'Trial', tone: 'info', icon: 'pi pi-clock' },
+    past_due: { label: 'Past due', tone: 'warn', icon: 'pi pi-exclamation-triangle' },
+    canceled: { label: 'Canceled', tone: 'neutral', icon: 'pi pi-times-circle' },
+  } satisfies Record<SubscriptionStatus, StatusMeta>,
+} as const
+
+export function statusMeta(kind: StatusKind, status: string): StatusMeta {
+  const table = STATUS_META[kind] as Record<string, StatusMeta>
+  return table[status] ?? { label: status, tone: 'neutral', icon: 'pi pi-circle' }
+}
+
+/** Filter options for a kind, e.g. a status Select: [{ value: 'active', label: 'Active' }, …]. */
+export function statusOptions(kind: StatusKind): { value: string; label: string }[] {
+  return Object.entries(STATUS_META[kind]).map(([value, meta]) => ({ value, label: meta.label }))
+}
+
+export const PLAN_LABELS: Record<PlanKey, string> = { free: 'Free', pro: 'Pro', team: 'Team' }

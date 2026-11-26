@@ -5,9 +5,10 @@ import type { RouteLocationRaw } from 'vue-router'
 import BrandMark from '../components/BrandMark.vue'
 import TextLink from '../components/TextLink.vue'
 import { FEATURES } from '../features/catalog'
+import { usePublicPlans } from '../queries/plans'
 import {
   PLAN_LIMITS,
-  YEARLY_DISCOUNT_PERCENT,
+  yearlyDiscountPercent,
   planByKey,
   planPrice,
   type BillingInterval,
@@ -175,6 +176,7 @@ const security = [
   },
 ]
 
+usePublicPlans()
 const price = computed(() => planPrice('team', interval.value))
 const listPrice = computed(() => planPrice('team', 'month'))
 const teamPlan = planByKey('team')
@@ -210,7 +212,7 @@ const rollout = [
   },
 ]
 
-const faq: FaqItem[] = [
+const faq = computed<FaqItem[]>(() => [
   {
     question: 'How many people can join a team?',
     answer: `The Team plan includes up to ${SEATS} seats. Active, invited and suspended members each use a seat. For a larger team, talk to us and we’ll set it up with you.`,
@@ -232,7 +234,7 @@ const faq: FaqItem[] = [
   },
   {
     question: 'How is the Team plan billed?',
-    answer: `Per member per month, so you pay for the seats you use. Yearly billing saves ${YEARLY_DISCOUNT_PERCENT}%. Checkout opens with the full launch; nothing is charged in the preview.`,
+    answer: `Per member per month, so you pay for the seats you use. Yearly billing saves ${yearlyDiscountPercent()}%. Checkout opens with the full launch; nothing is charged in the preview.`,
   },
   {
     question: 'Can we export our data?',
@@ -244,7 +246,7 @@ const faq: FaqItem[] = [
     answer:
       'CRM integrations are part of the Team plan. HubSpot, Salesforce and Zapier switch on with the full launch; CSV export works today and webhooks can already be set up.',
   },
-]
+])
 </script>
 
 <template>
@@ -391,7 +393,7 @@ const faq: FaqItem[] = [
           </li>
           <li>
             <i class="pi pi-check" aria-hidden="true"></i>
-            <span>Save {{ YEARLY_DISCOUNT_PERCENT }}% with yearly billing</span>
+            <span>Save {{ yearlyDiscountPercent() }}% with yearly billing</span>
           </li>
           <li>
             <i class="pi pi-check" aria-hidden="true"></i>

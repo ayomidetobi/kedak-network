@@ -1,0 +1,34 @@
+import type { NavSection } from '../../layouts/navigation'
+
+/**
+ * The ops sidebar. Every `name` is a route in ./routes.ts; OpsLayout hides the items the
+ * signed-in role can't open (route `meta.staffRoles`), and sections left empty.
+ */
+export const OPS_NAV_SECTIONS: NavSection[] = [
+  {
+    title: 'Overview',
+    items: [
+      { name: 'ops-overview', label: 'Overview', icon: 'pi pi-chart-bar' },
+      { name: 'ops-audience', label: 'Audience', icon: 'pi pi-globe' },
+    ],
+  },
+  {
+    title: 'Customers',
+    items: [
+      { name: 'ops-accounts', label: 'Accounts', icon: 'pi pi-users' },
+      { name: 'ops-teams', label: 'Teams', icon: 'pi pi-briefcase' },
+      { name: 'ops-subscriptions', label: 'Subscriptions', icon: 'pi pi-wallet' },
+    ],
+  },
+  {
+    title: 'Inventory',
+    items: [{ name: 'ops-cards', label: 'NFC cards', icon: 'pi pi-credit-card' }],
+  },
+  {
+    title: 'Admin',
+    items: [
+      { name: 'ops-plans', label: 'Plans & features', icon: 'pi pi-sliders-h' },
+      { name: 'ops-audit', label: 'Audit log', icon: 'pi pi-history' },
+    ],
+  },
+]
