@@ -30,6 +30,8 @@ export interface ApiUser {
   dateJoined?: string
   /** Core addition (accounts UserSerializer): role is customer, production, ops or admin. */
   access?: { role?: string; staff?: boolean; roles?: string[] }
+  /** Only on read-only demo sessions (docs/networking-api-requirements.md#demo-access). */
+  demo?: { endsAt: string } | null
 }
 
 const ROLES: readonly AccountRole[] = ['customer', 'production', 'ops', 'admin']
@@ -53,6 +55,7 @@ export function toAccount(user: ApiUser): Account {
     // The core User payload has no join date yet (proposed addition); keep the type's shape.
     createdAt: user.createdAt ?? user.dateJoined ?? '',
     role: roleOf(user),
+    ...(user.demo?.endsAt ? { demo: { endsAt: user.demo.endsAt } } : {}),
   }
 }
 

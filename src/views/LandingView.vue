@@ -316,6 +316,12 @@ const faq: FaqItem[] = [
       <p class="mk-center-link">
         <TextLink :to="{ name: 'pricing' }">See full pricing</TextLink>
       </p>
+      <p class="mk-center-link mk-demo-link">
+        Buying for a team?
+        <TextLink :to="{ name: 'demo-request', query: { from: 'landing' } }"
+          >Request a demo</TextLink
+        >
+      </p>
     </section>
 
     <section id="faq" class="mk-section mk-faq-section" aria-labelledby="faq-title">

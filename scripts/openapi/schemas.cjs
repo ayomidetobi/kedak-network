@@ -32,7 +32,7 @@ const FEATURES = [
   'profile.multiple', 'profile.custom-branding', 'profile.media', 'profile.files', 'profile.remove-kedak-badge',
   'profile.company', 'connections.lead-capture', 'connections.tags-notes', 'connections.import-export',
   'connections.integrations', 'connections.discovery', 'analytics.basic', 'analytics.advanced',
-  'sharing.qr-styling', 'sharing.wallet', 'sharing.email-signature', 'sharing.backgrounds', 'sharing.nfc-cards',
+  'sharing.qr-styling', 'sharing.wallet', 'sharing.email-signature', 'sharing.backgrounds', 'sharing.print-card', 'sharing.nfc-cards',
   'team.management', 'team.roles', 'team.contacts', 'team.analytics', 'team.cards',
 ]
 const PERMISSIONS = [
@@ -146,13 +146,13 @@ const schemas = {
   ),
   PlanKey: en(['free', 'pro', 'team']),
   FeatureKey: en(FEATURES, 'Feature catalog key (src/features/catalog.ts).'),
-  LimitKey: en(['profiles', 'contacts', 'galleryImages', 'teamSeats']),
+  LimitKey: en(['profiles', 'contacts', 'galleryImages', 'teamSeats', 'printCardDownloads']),
   ShareSource: en(['link', 'qr', 'nfc', 'wallet', 'email-signature']),
   NoContent: { description: 'Unused placeholder.', type: 'null' },
 
   // ---- auth
   AuthProvider: en(['email', 'google']),
-  User: obj({ id: id(), name: str(), email: str(null, { format: 'email' }), provider: ref('AuthProvider') }, ['id', 'name', 'email', 'provider']),
+  User: obj({ id: id(), name: str(), email: str(null, { format: 'email' }), provider: ref('AuthProvider'), demo: obj({ endsAt: dt() }, ['endsAt'], 'Only on a read-only demo session (see Demo): when it ends.') }, ['id', 'name', 'email', 'provider']),
   Session: obj(
     { user: ref('User'), expiresAt: dt() },
     ['user', 'expiresAt'],
@@ -289,7 +289,7 @@ const schemas = {
   AttributionResult: obj({ recorded: bool('False when a first touch already exists or the account is older than 24 hours.') }, ['recorded']),
   PublicTeamMember: obj({ id: id(), fullName: str(), jobTitle: str(), photoUrl: nstr() }, ['id', 'fullName', 'jobTitle', 'photoUrl']),
   PublicTeam: obj({ name: str(), members: arr(ref('PublicTeamMember')) }, ['name', 'members']),
-  UploadPurpose: en(['photo', 'cover', 'logo', 'company-logo', 'gallery', 'file', 'signature']),
+  UploadPurpose: en(['photo', 'cover', 'logo', 'company-logo', 'gallery', 'file', 'signature', 'card-background']),
   UploadRequest: obj(
     {
       file: str('Image (PNG/JPEG/WebP/GIF, up to 5 MB) or file (up to 10 MB, virus-scanned, executables blocked).', { contentMediaType: 'application/octet-stream', format: 'binary' }),
@@ -540,6 +540,61 @@ const schemas = {
     null,
     'Any subset of the three groups.',
   ),
+  // ---- business card designer
+  PrintCardQr: obj(
+    { show: bool(), position: en(['left', 'center', 'right']), size: en(['s', 'm', 'l']), dark: str('#rrggbb.', { pattern: '^#[0-9a-fA-F]{6}$' }), light: str('#rrggbb.', { pattern: '^#[0-9a-fA-F]{6}$' }) },
+    ['show', 'position', 'size', 'dark', 'light'],
+    '`dark` must be darker than `light` with at least 3:1 contrast (422 on `/design/<side>/qr/dark`).',
+    { additionalProperties: false },
+  ),
+  PrintCardImage: obj(
+    {
+      uploadId: str('A `card-background` upload owned by the caller.'),
+      url: str('Set by the server from `uploadId`; ignored on input.'),
+      fit: en(['cover', 'contain']), position: en(['center', 'top', 'bottom', 'left', 'right']), overlay: en(['none', 'darken', 'lighten']),
+    },
+    ['uploadId', 'fit', 'position', 'overlay'],
+    null,
+    { additionalProperties: false },
+  ),
+  PrintCardSide: obj(
+    {
+      fields: arr(en(['fullName', 'jobTitle', 'company', 'phone', 'email', 'website', 'location', 'logo']), { uniqueItems: true, maxItems: 8 }),
+      align: en(['left', 'center', 'right']), valign: en(['top', 'middle', 'bottom']), scale: en(['s', 'm', 'l']), font: en(['sans', 'serif', 'mono']),
+      qr: ref('PrintCardQr'), image: { oneOf: [ref('PrintCardImage'), { type: 'null' }] },
+    },
+    ['fields', 'align', 'valign', 'scale', 'font', 'qr', 'image'],
+    null,
+    { additionalProperties: false },
+  ),
+  PrintCardDesign: obj(
+    {
+      version: { type: 'integer', enum: [1] }, size: en(['eu', 'us'], 'eu = 85 x 55 mm, us = 3.5 x 2 in.'), showGuides: bool(),
+      template: en(['ink', 'paper', 'copper', 'minimal', 'bold', 'waves']), pattern: en(['none', 'glow', 'rule', 'band', 'waves']),
+      colors: obj({ background: str('#rrggbb.', { pattern: '^#[0-9a-fA-F]{6}$' }), background2: str('#rrggbb.', { pattern: '^#[0-9a-fA-F]{6}$' }), gradient: bool(), text: str('#rrggbb.', { pattern: '^#[0-9a-fA-F]{6}$' }), accent: str('#rrggbb.', { pattern: '^#[0-9a-fA-F]{6}$' }) }, ['background', 'background2', 'gradient', 'text', 'accent'], null, { additionalProperties: false }),
+      overrides: obj(
+        Object.fromEntries(['fullName', 'jobTitle', 'company', 'phone', 'email', 'website', 'location'].map((k) => [k, str(null, { maxLength: 120 })])),
+        null,
+        'Card-only text replacing the profile value (single line, at most 120 characters).',
+        { additionalProperties: false },
+      ),
+      front: ref('PrintCardSide'), back: ref('PrintCardSide'),
+    },
+    ['version', 'size', 'showGuides', 'template', 'pattern', 'colors', 'overrides', 'front', 'back'],
+    'Business card design (every key whitelisted; at most 16 KB as JSON).',
+    { additionalProperties: false },
+  ),
+  PrintCardQuota: obj(
+    { limit: { type: ['integer', 'null'], description: 'Downloads per calendar month (UTC); null = unlimited.' }, used: int(), remaining: { type: ['integer', 'null'] }, resetsAt: dt() },
+    ['limit', 'used', 'remaining', 'resetsAt'],
+  ),
+  PrintCard: obj(
+    { profileId: id(), design: { oneOf: [ref('PrintCardDesign'), { type: 'null' }], description: 'Null until first saved; the designer starts from its defaults.' }, updatedAt: ndt(), quota: ref('PrintCardQuota') },
+    ['profileId', 'design', 'updatedAt', 'quota'],
+  ),
+  PrintCardSaved: obj({ profileId: id(), design: ref('PrintCardDesign'), updatedAt: dt() }, ['profileId', 'design', 'updatedAt']),
+  PrintCardSave: obj({ design: ref('PrintCardDesign') }, ['design']),
+  PrintCardDownloadRequest: obj({ format: en(['pdf', 'png']), size: en(['eu', 'us']) }, ['format', 'size']),
   GoogleWalletPass: obj({ saveUrl: str('https://pay.google.com/gp/v/save/{jwt}', { format: 'uri' }) }, ['saveUrl']),
   ApplePassRegistration: obj({ pushToken: str('APNs push token for the device.') }, ['pushToken']),
   ApplePassSerials: obj({ serialNumbers: arr(str()), lastUpdated: str() }, ['serialNumbers', 'lastUpdated']),
@@ -569,8 +624,8 @@ const schemas = {
     ['plan', 'status', 'seats', 'currentPeriodEnd', 'cancelAtPeriodEnd'],
   ),
   PlanLimits: obj(
-    { profiles: { type: ['integer', 'null'] }, contacts: { type: ['integer', 'null'] }, galleryImages: { type: ['integer', 'null'] }, teamSeats: { type: ['integer', 'null'] } },
-    ['profiles', 'contacts', 'galleryImages', 'teamSeats'],
+    { profiles: { type: ['integer', 'null'] }, contacts: { type: ['integer', 'null'] }, galleryImages: { type: ['integer', 'null'] }, teamSeats: { type: ['integer', 'null'] }, printCardDownloads: { type: ['integer', 'null'], description: 'Business card designer downloads per calendar month (UTC), per member on Team.' } },
+    ['profiles', 'contacts', 'galleryImages', 'teamSeats', 'printCardDownloads'],
     '`null` = unlimited.',
   ),
   Plan: obj(
@@ -699,6 +754,28 @@ const schemas = {
       }),
     },
     ['range', 'totals', 'previous', 'members'],
+  ),
+
+  // --- Demo access (request-and-approve, read-only) ---
+  DemoTeamSize: en(['1-10', '11-50', '51-200', '201-1000', '1000+'], 'Team size band.'),
+  DemoRequestInput: obj(
+    {
+      name: str('2-120 characters.', { minLength: 2, maxLength: 120 }),
+      email: str('Work email; lowercased. Reserved and known throwaway domains are refused (422 `disposable` / `invalid`).', { format: 'email', maxLength: 254 }),
+      company: str(null, { minLength: 1, maxLength: 120 }),
+      teamSize: ref('DemoTeamSize'),
+      message: str('Optional.', { maxLength: 1000 }),
+      source: str('Page that linked to the form: demo, teams, pricing, landing.', { maxLength: 30 }),
+      website: str('Honeypot: leave empty. A filled value gets the same 201 and nothing is stored.'),
+    },
+    ['name', 'email', 'company', 'teamSize'],
+  ),
+  DemoRequestReceived: obj({ status: en(['received']) }, ['status'], 'The same answer for a new, duplicate or honeypot request.'),
+  DemoSessionInput: obj({ token: str('The one-time token from the approval email link (/demo/{token}).') }, ['token']),
+  DemoSession: obj(
+    { user: ref('User'), expiresAt: dt(), demo: obj({ endsAt: dt() }, ['endsAt']) },
+    ['user', 'expiresAt', 'demo'],
+    'A read-only demo session of the shared demo workspace (HTTP-only JWT cookies set).',
   ),
 }
 

@@ -180,8 +180,10 @@ account can use is decided by one rule, implemented on the server and mirrored i
 - **Feature catalog** (`src/features/catalog.ts`): every feature key, its label and the plans that
   include it. The server owns the same table (a `features` config or table); changing which plans
   include a feature is a one-line change there.
-- **Limits** (`src/features/plans.ts`): profiles, contacts, gallery images, team seats per plan
-  (`null` = unlimited). The server enforces them on create (409 `limit_reached` with the limit).
+- **Limits** (`src/features/plans.ts`): profiles, contacts, gallery images, team seats and print
+  card downloads per plan (`null` = unlimited). The server enforces them on create (409
+  `limit_reached` with the limit). `printCardDownloads` is per calendar month (UTC): Free 0,
+  Pro 30, Team 30 per member (see [Business card designer](#business-card-designer)).
 - **Per-account overrides**: Kedak support grants or revokes one feature for one account
   (trials, special deals, abuse). Stored with who set it, why and an optional expiry.
 - **Global flags**: turn a feature off for everyone (rollouts, incidents). Build-time defaults via
@@ -191,7 +193,7 @@ account can use is decided by one rule, implemented on the server and mirrored i
 
 | Feature                  | Endpoint                                                     | Method | Auth               | Request                                                                                              | Response                                                                                                                                                                                                           |
 | ------------------------ | ------------------------------------------------------------ | ------ | ------------------ | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Current access           | `/connect/entitlements`                                      | GET    | session            | –                                                                                                    | `{ plan, overrides: {feature: 'grant'\|'revoke'}, flags: {feature: bool}, limits: {profiles, contacts, galleryImages, teamSeats}, features: {feature: {allowed, reason, source}} }`                                |
+| Current access           | `/connect/entitlements`                                      | GET    | session            | –                                                                                                    | `{ plan, overrides: {feature: 'grant'\|'revoke'}, flags: {feature: bool}, limits: {profiles, contacts, galleryImages, teamSeats, printCardDownloads}, features: {feature: {allowed, reason, source}} }`            |
 | Subscription             | `/connect/subscription`                                      | GET    | session            | –                                                                                                    | `{ plan, status: active\|trialing\|past_due\|canceled, seats, currentPeriodEnd, cancelAtPeriodEnd }`                                                                                                               |
 | Plan catalogue           | `/connect/plans`                                             | GET    | none               | –                                                                                                    | `{ data: [{ key, name, audience, prices: { month: Money, year: Money }, yearlyDiscountPercent, perMember, features: FeatureKey[], limits }] }` (yearly = monthly price less `yearlyDiscountPercent`, currently 20) |
 | Start / change plan      | `/connect/subscription/checkout`                             | POST   | session            | `{ plan, interval: 'month'\|'year', seats?, provider: 'stripe'\|'paystack', successUrl, cancelUrl }` | `{ checkoutUrl }` (hosted checkout)                                                                                                                                                                                |
@@ -208,6 +210,50 @@ data but lock creation beyond the new limits (e.g. extra profiles become read-on
 responses include only public-facing results (e.g. `showKedakBadge`). Audit every override and
 flag change. Mock: `src/services/subscription.ts`; preview tools on the Plans page change the
 plan and overrides in this browser only.
+
+## Demo access
+
+<a id="demo-access"></a>
+
+Prospects (usually teams) ask for a demo on the public site; Kedak staff approve it in Ops
+([ops brief › Demo requests](ops-api-requirements.md#demo-requests)); the approval email holds a
+one-time link that opens a **read-only** session of one shared demo workspace (`demo@kedak.site`,
+Team plan, fictional `example.com` data). Live in `kedak-bank-api/apps/connect_demo`.
+
+| Endpoint                       | Method | Auth                    | Notes                                         |
+| ------------------------------ | ------ | ----------------------- | --------------------------------------------- |
+| `/connect/demo-requests`       | POST   | none                    | Request form. Always 201 `{ status }`.        |
+| `/connect/demo/sessions`       | POST   | none (CSRF header)      | `{ token }` -> demo session (JWT cookies).    |
+| `/auth/me`                     | GET    | session                 | Adds `demo: { endsAt }` on demo sessions only |
+
+**Request** `{ name, email, company, teamSize, message?, source?, website? }`. `teamSize` is
+`1-10 | 11-50 | 51-200 | 201-1000 | 1000+`; `message` at most 1000 characters; `source` is the page
+that linked to the form (`demo`, `teams`, `pricing`, `landing`). 422 field errors (`/email` code
+`invalid` or `disposable`: reserved and known throwaway domains, checked offline). No enumeration:
+a duplicate open request (pending, or approved with a live link or session), an email over its
+daily quota (3) and a filled honeypot (`website`) all get the same 201 and create nothing. Throttled
+3/min and 10/day per IP (the cache key is a hash; no IP is stored). No email to the requester (cost):
+the page confirms on screen. Kedak staff get one notification email per new request.
+
+**Sign-in link** `{CONNECT_FRONTEND_URL}/demo/{token}`: 32 random bytes, only the SHA-256 stored,
+single use, valid 72 hours unused. The page never consumes the token on load (mail scanners open
+links); the visitor presses "Open the demo", which posts it. Errors: 404 `demo_link_invalid`,
+410 `demo_link_used` | `demo_link_expired` | `demo_access_revoked`, 409 `demo_workspace_missing`,
+429. The session ends 7 days after the first use, or when staff revoke it.
+
+**Read-only, enforced by the server in every API** (Connect and the shop): the JWTs carry a
+`demo_access` claim; any request authenticated with it that is not GET/HEAD/OPTIONS answers
+**403 `demo_read_only`** ("This is a read-only demo: changes aren't saved."), except
+`POST /auth/logout`. Token refresh keeps the claim and caps every token at the demo's end. A
+revoked or ended demo answers **401 `demo_ended`** (checked on each request, cached up to 60 s,
+cleared on revoke). The demo owner can't sign in with a password or Google and never gets
+account emails (password reset, verification). Staff accounts never get demo sessions.
+
+**Client:** when `/auth/me` has `demo`, the app shows the demo banner on every workspace page,
+refuses unsafe requests itself (no network call; `services/demoStatus.ts`), disables saving
+controls page-wide (`services/demoLock.ts`: form submits, uploads, switches, drag-to-reorder;
+ActionButton save/delete) with the title "Read-only demo", and shows one toast per burst of
+refusals. Navigation, filters, search, tabs, previews and downloads keep working.
 
 ## Module sections
 
@@ -916,6 +962,32 @@ classes or scripts, absolute https links, escaped values) and needs no endpoint.
 | Server rendering (optional) | `/connect/profiles/{id}/backgrounds/render` | POST   | `BackgroundSettings`                                                  | `image/png` 1920×1080 | session, owner | Same templates rendered server-side (e.g. Pillow / headless canvas) for team bulk downloads with each member's details | Fonts licensed for server use | The browser renders on `<canvas>` today; images must be CORS-enabled (`Access-Control-Allow-Origin`) so canvas export isn't tainted |
 
 QR codes on backgrounds encode `?src=link`.
+
+---
+
+<a id="business-card-designer"></a>
+
+### Business card designer
+
+Pro and Team only (feature `sharing.print-card`; Free gets 403 `feature_not_in_plan` with
+`requiredPlan: pro` on every endpoint below, including the `card-background` upload purpose).
+Page: `/app/share/print-card`. The browser renders both sides on `<canvas>` and builds the print
+files itself (PDF: two pages at trim + 3 mm bleed, crop marks in the bleed corners, artwork at
+600 dpi; PNG: front and back at 600 dpi with bleed). The API stores the design and counts downloads.
+
+| Feature          | Endpoint                                       | Method | Request                              | Response                                          | Auth                 | Notes                                                                                                                                                                                                                                                                            |
+| ---------------- | ---------------------------------------------- | ------ | ------------------------------------ | ------------------------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Design and quota | `/connect/profiles/{id}/print-card`            | GET    | –                                    | `{ profileId, design \| null, updatedAt, quota }` | session, owner (404) | `design` is null until first saved; the designer starts from its defaults                                                                                                                                                                                                        |
+| Save design      | `/connect/profiles/{id}/print-card`            | PUT    | `{ design: PrintCardDesign }`        | `{ profileId, design, updatedAt }`                | session, owner (404) | Autosave (1 s debounce, retried). Whitelisted keys, enums, #rrggbb colours, QR dark darker than light with at least 3:1, overrides up to 120 chars on one line, background `uploadId`s must be the caller's `card-background` uploads, at most 16 KB. 422 pointers `/design/...` |
+| Count a download | `/connect/profiles/{id}/print-card/downloads`  | POST   | `{ format: pdf\|png, size: eu\|us }` | 201 `{ limit, used, remaining, resetsAt }`        | session, owner (404) | Called before the file is saved. One download covers either format. User row locked while counting. 409 `limit_reached` (`limit: printCardDownloads`, `limitValue`, `requiredPlan`)                                                                                              |
+| Quota            | `/connect/print-card/quota`                    | GET    | –                                    | `{ limit, used, remaining, resetsAt }`            | session              | Calendar month (UTC); `resetsAt` = first day of next month 00:00 UTC                                                                                                                                                                                                             |
+| Background image | `/connect/uploads` (purpose `card-background`) | POST   | multipart                            | upload                                            | session              | Same checks as other images (type, 5 MB, decoded, EXIF stripped, WebP); stored at up to 2200 px                                                                                                                                                                                  |
+
+Limits: `printCardDownloads` Free 0, Pro 30, Team 30 per member (each member counts separately).
+Downloads are kept as rows (`PrintCardDownload`, indexed by user and time) and are not audited;
+deleting a profile keeps the month's count. Design saves are not audited either (autosave).
+The QR code encodes `https://{connect-domain}/@{slug}?src=qr`. Ops: the account page shows
+"Print card downloads: N this month".
 
 ---
 

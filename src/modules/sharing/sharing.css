@@ -1534,3 +1534,579 @@ a.nfc-row-link:focus-visible {
 .sharing-page .connect-inline-actions .p-button {
   width: auto;
 }
+
+/* Business card designer */
+.print-page {
+  padding-bottom: 96px;
+}
+
+.print-layout {
+  display: grid;
+  gap: 20px;
+  margin-top: 16px;
+  min-width: 0;
+}
+
+.print-layout.is-desktop {
+  grid-template-columns: minmax(0, 1fr) 380px;
+  align-items: start;
+}
+
+.print-editor {
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.print-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.print-side-tabs.ops-tabs {
+  margin: 0;
+}
+
+.print-side-tabs .ops-tab {
+  min-width: 72px;
+}
+
+.print-toolbar-group,
+.print-zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.print-zoom {
+  padding: 2px;
+  border: 1px solid var(--kedak-border);
+  border-radius: 999px;
+  background: var(--kedak-surface);
+}
+
+.print-icon-button,
+.print-zoom-value {
+  display: inline-grid;
+  place-items: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--kedak-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.print-toolbar-group .print-icon-button {
+  border: 1px solid var(--kedak-border);
+  background: var(--kedak-surface);
+}
+
+.print-icon-button:hover:not(:disabled),
+.print-zoom-value:hover {
+  background: color-mix(in srgb, var(--accent) 10%, var(--kedak-surface));
+}
+
+.print-icon-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.print-icon-button:focus-visible,
+.print-zoom-value:focus-visible,
+.print-side-card:focus-visible,
+.print-template:focus-visible,
+.print-preset:focus-visible,
+.print-dial-item:focus-visible,
+.print-fab-button:focus-visible,
+.print-section-tab:focus-visible,
+.print-link-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.print-zoom-value {
+  min-width: 52px;
+  font-variant-numeric: tabular-nums;
+}
+
+.print-redo-icon {
+  transform: scaleX(-1);
+}
+
+.print-save-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 0 auto;
+  color: var(--kedak-secondary);
+  font-size: 12px;
+}
+
+.print-save-state.is-error,
+.print-save-state.is-blocked {
+  color: var(--kedak-danger-soft-text);
+}
+
+.print-save-state.is-saved .pi {
+  color: var(--kedak-status-complete-text);
+}
+
+.print-link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Stage: both sides stacked; zooming scrolls inside the stage, never the page */
+.print-stage {
+  min-width: 0;
+  overflow-x: auto;
+  border: 1px solid var(--kedak-border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--kedak-text) 4%, var(--kedak-background));
+}
+
+.print-stage-scroll {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  width: max-content;
+  min-width: 100%;
+  padding: 16px 4px 20px;
+  box-sizing: border-box;
+}
+
+.print-side {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+.print-side-label.eyebrow {
+  margin: 0;
+  color: var(--kedak-secondary);
+}
+
+.print-side.is-selected .print-side-label.eyebrow {
+  color: var(--accent-text);
+}
+
+.print-side-card {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--kedak-surface);
+  box-shadow:
+    0 0 0 1px var(--kedak-border),
+    0 10px 26px rgb(0 0 0 / 14%);
+  cursor: pointer;
+}
+
+.print-side.is-selected .print-side-card {
+  box-shadow:
+    0 0 0 2px var(--accent),
+    0 12px 30px rgb(0 0 0 / 18%);
+}
+
+.print-side-card .p-skeleton {
+  position: absolute;
+  inset: 0;
+}
+
+.print-card-canvas {
+  display: block;
+  height: auto;
+}
+
+.print-safe-guide {
+  position: absolute;
+  border: 1px dashed var(--accent);
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.print-size-note {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--kedak-secondary);
+  font-size: 12px;
+}
+
+.print-digital {
+  display: flex;
+  justify-content: center;
+}
+
+/* Panels */
+.print-dock {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  position: sticky;
+  top: 16px;
+}
+
+.print-dock-tabs.ops-tabs {
+  margin: 0;
+}
+
+.print-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.print-panel.info-card {
+  margin: 0;
+}
+
+.print-panel-stack {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.print-panel-stack .settings-note {
+  margin: 0;
+}
+
+.print-warning.settings-note {
+  color: var(--kedak-message-warning-text);
+}
+
+.print-break {
+  overflow-wrap: anywhere;
+}
+
+.print-side-switch.ops-tabs {
+  margin: 0;
+}
+
+.print-sections {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--kedak-border);
+}
+
+.print-section-tab {
+  padding: 8px 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--kedak-secondary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.print-section-tab.is-active {
+  border-bottom-color: var(--accent);
+  color: var(--kedak-text);
+}
+
+.print-field {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--kedak-border);
+}
+
+.print-field:last-child {
+  border-bottom: 0;
+}
+
+.print-field-hint {
+  color: var(--kedak-secondary);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.print-colour-row.profiles-hex-row {
+  margin: 0;
+}
+
+.print-templates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.print-template {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--kedak-border);
+  border-radius: 12px;
+  background: var(--kedak-surface);
+  color: var(--kedak-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.print-template.is-active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.print-template-frame {
+  display: block;
+  overflow: hidden;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--kedak-border);
+}
+
+.print-template-frame .print-card-canvas {
+  width: 100% !important;
+}
+
+.print-template strong {
+  font-size: 13px;
+}
+
+.print-template small {
+  color: var(--kedak-secondary);
+  font-size: 11px;
+}
+
+.print-presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 8px;
+}
+
+.print-preset {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 6px;
+  border: 1px solid var(--kedak-border);
+  border-radius: 10px;
+  background: var(--kedak-surface);
+  color: var(--kedak-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.print-preset.is-active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+/* Preset chips show the card's own colours (fixed, like the printed object). */
+.print-preset-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--preset-bg);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 8%);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.print-preset-chip i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.print-preset small {
+  font-size: 11px;
+}
+
+.print-menu.p-menu {
+  min-width: 240px;
+}
+
+/* Bottom sheets (phones and tablets) */
+.print-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgb(0 0 0 / 38%);
+}
+
+.print-sheet {
+  width: min(640px, 100%);
+  max-height: min(78vh, 720px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px 18px 0 0;
+  background: var(--kedak-surface);
+  color: var(--kedak-text);
+  box-shadow: 0 -12px 40px rgb(0 0 0 / 22%);
+}
+
+.print-sheet-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 16px 10px;
+  border-bottom: 1px solid var(--kedak-border);
+}
+
+.print-sheet-head h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.print-sheet-grip {
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--kedak-border);
+  transform: translateX(-50%);
+}
+
+.print-sheet-body {
+  overflow-y: auto;
+  padding: 16px;
+  overscroll-behavior: contain;
+}
+
+.print-sheet-enter-active,
+.print-sheet-leave-active {
+  transition: opacity 0.18s ease;
+}
+
+.print-sheet-enter-active .print-sheet,
+.print-sheet-leave-active .print-sheet {
+  transition: transform 0.22s ease;
+}
+
+.print-sheet-enter-from,
+.print-sheet-leave-to {
+  opacity: 0;
+}
+
+.print-sheet-enter-from .print-sheet,
+.print-sheet-leave-to .print-sheet {
+  transform: translateY(40px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .print-sheet-enter-active,
+  .print-sheet-leave-active,
+  .print-sheet-enter-active .print-sheet,
+  .print-sheet-leave-active .print-sheet {
+    transition: none;
+  }
+}
+
+/* Floating action button with speed dial */
+.print-fab {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  z-index: 1050;
+  display: grid;
+  justify-items: end;
+  gap: 12px;
+}
+
+.print-dial-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: rgb(0 0 0 / 24%);
+}
+
+.print-dial {
+  display: grid;
+  justify-items: end;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.print-dial-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--kedak-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.print-dial-label {
+  padding: 7px 14px;
+  border: 1px solid var(--kedak-border);
+  border-radius: 999px;
+  background: var(--kedak-surface);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 14%);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.print-dial-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--kedak-border);
+  border-radius: 50%;
+  background: var(--kedak-surface);
+  color: var(--accent-text);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 14%);
+}
+
+.print-fab-button {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--kedak-on-action);
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--accent) 45%, transparent);
+  font-size: 20px;
+  cursor: pointer;
+}
+
+@media (max-width: 520px) {
+  .print-save-state {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+}

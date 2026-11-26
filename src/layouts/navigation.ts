@@ -52,6 +52,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { name: 'nfc-cards', label: 'Smart cards', icon: 'pi pi-credit-card' },
       { name: 'email-signature', label: 'Email signature', icon: 'pi pi-envelope' },
       { name: 'backgrounds', label: 'Virtual backgrounds', icon: 'pi pi-desktop' },
+      { name: 'print-card', label: 'Business card designer', icon: 'pi pi-print' },
     ],
   },
   {

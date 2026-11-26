@@ -222,6 +222,8 @@ export interface OpsAccountRecord extends OpsAccountDetail {
   deleteBlockedReason: string | null
   /** How the account first found Kedak Connect (first touch); null when not recorded. */
   attribution: OpsAccountAttribution | null
+  /** Business card designer downloads this calendar month (UTC). */
+  printCardDownloadsThisMonth: number
 }
 
 /** First-touch acquisition, sent once by the Connect site after sign-up. */
@@ -733,6 +735,8 @@ export interface OpsOverview {
   cards: Record<CardStatus, number> & { total: number }
   /** Sign-ups per week, oldest first (12 weeks; `date` = start of the week). */
   signups: DailyPoint[]
+  /** Demo requests waiting for a decision. */
+  demoRequests?: { pending: number }
   generatedAt: string
 }
 
@@ -775,4 +779,56 @@ export interface OpsAudience {
     campaigns: (AudienceCampaign & { signups: number; paid: number })[]
   }
   generatedAt: string
+}
+
+// --- Demo requests (docs/ops-api-requirements.md#demo-requests) ---------------------------------
+
+export type DemoRequestStatus = 'pending' | 'approved' | 'declined' | 'revoked' | 'expired'
+export type DemoRequestSort = 'newest' | 'oldest'
+export type DemoTeamSize = '1-10' | '11-50' | '51-200' | '201-1000' | '1000+'
+
+/** The approved request's one-time link and demo session. */
+export interface DemoAccessInfo {
+  id: string
+  /** unused: link not opened yet; active: demo running; ended: 7 days over; expired: link unused in 72 h. */
+  state: 'unused' | 'active' | 'ended' | 'revoked' | 'expired'
+  linkExpiresAt: string
+  firstUsedAt: string | null
+  endsAt: string | null
+  /** Emails sent with a link (approval + at most one resend). */
+  sends: number
+  lastSentAt: string | null
+  /** Set while the 10-minute resend cooldown runs. */
+  resendAvailableAt: string | null
+}
+
+export interface OpsDemoRequest {
+  id: string
+  name: string
+  email: string
+  company: string
+  teamSize: DemoTeamSize
+  message: string
+  source: string | null
+  status: DemoRequestStatus
+  createdAt: string
+  decidedAt: string | null
+  decidedBy: AccountRef | null
+  declineNote: string | null
+  access: DemoAccessInfo | null
+  permissions: { approve: boolean; decline: boolean; revoke: boolean; resend: boolean }
+}
+
+export interface DemoRequestFilters {
+  q?: string
+  status?: DemoRequestStatus
+  sort?: DemoRequestSort
+}
+
+export type DemoRequestQuery = PageQuery & DemoRequestFilters
+
+export interface DemoRequestPage extends Paged<OpsDemoRequest> {
+  counts: Record<DemoRequestStatus, number>
+  /** Staff notification emails today (capped per UTC day; skipped ones are only logged). */
+  notifications: { sentToday: number; skippedToday: number; dailyCap: number }
 }

@@ -5,11 +5,17 @@ import Toast from 'primevue/toast'
 import BarsLoader from './components/BarsLoader.vue'
 import PublicHeader from './layouts/PublicHeader.vue'
 import PublicFooter from './layouts/PublicFooter.vue'
+import { useDemoLock } from './composables/useDemoMode'
+import { useDemoReadOnlyToast } from './composables/useDemoReadOnlyToast'
 import { useTheme } from './composables/useTheme'
 
 const route = useRoute()
 const router = useRouter()
 useTheme()
+// Read-only demo sessions: one toast when the API refuses a change (403 demo_read_only).
+useDemoReadOnlyToast()
+// ...and saving controls are disabled everywhere before any request is made (services/demoLock.ts).
+useDemoLock()
 
 // Same page-load behaviour as the shop: the bars loader while a slow navigation downloads its
 // code; a short delay stops fast navigations from flashing it.

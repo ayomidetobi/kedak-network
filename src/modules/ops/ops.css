@@ -2066,3 +2066,89 @@ button.ops-row.ops-audit-open:hover {
     display: none;
   }
 }
+
+/* Demo requests (/ops/demo-requests) */
+.ops-demo-tabs {
+  margin: 4px 0 12px;
+}
+
+.ops-demo-tabs .ops-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ops-demo-tab-count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--kedak-subtle);
+  color: var(--kedak-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.ops-demo-tabs .ops-tab.is-active .ops-demo-tab-count {
+  background: var(--kedak-copper-panel-background);
+  color: var(--kedak-copper-panel-text);
+}
+
+.ops-demo-head,
+.ops-demo-row .ops-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 7.5rem 6.5rem 16px;
+  gap: 16px;
+  align-items: center;
+}
+
+.ops-demo-head {
+  margin-top: 6px;
+  padding: 0 0 8px;
+  border-bottom: 1px solid var(--kedak-border);
+  color: var(--kedak-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ops-demo-message {
+  margin: 0;
+  color: var(--kedak-text);
+  line-height: 1.6;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  .ops-demo-head {
+    display: none;
+  }
+
+  .ops-demo-row .ops-row {
+    grid-template-columns: minmax(0, 1fr) auto 16px;
+    row-gap: 6px;
+  }
+
+  .ops-demo-company {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .ops-demo-status {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .ops-demo-created {
+    grid-column: 2;
+    grid-row: 2;
+    text-align: right;
+  }
+
+  .ops-demo-row .ops-row-chevron {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+}

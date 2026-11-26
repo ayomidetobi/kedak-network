@@ -76,6 +76,23 @@ export const opsRoutes: RouteRecordRaw[] = [
         },
       },
       {
+        path: 'demo-requests',
+        name: 'ops-demo-requests',
+        component: () => import('./views/OpsDemoRequestsView.vue'),
+        meta: { title: 'Demo requests', requiresAuth: true, staffRoles: OPS_AND_ADMIN },
+      },
+      {
+        path: 'demo-requests/:id',
+        name: 'ops-demo-request',
+        component: () => import('./views/OpsDemoRequestView.vue'),
+        meta: {
+          title: 'Demo request',
+          requiresAuth: true,
+          staffRoles: OPS_AND_ADMIN,
+          navParent: 'ops-demo-requests',
+        },
+      },
+      {
         path: 'subscriptions',
         name: 'ops-subscriptions',
         component: () => import('./views/OpsSubscriptionsView.vue'),

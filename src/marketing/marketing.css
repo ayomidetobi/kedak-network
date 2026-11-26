@@ -3051,3 +3051,133 @@
     transition: none;
   }
 }
+
+/* Demo request page (/demo) and "Request a demo" links */
+.mk-demo-link {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 12px;
+  color: var(--kedak-secondary);
+  font-size: 14px;
+}
+
+.mk-demo-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  max-width: 1040px;
+  margin: 40px auto 0;
+}
+
+.mk-demo-card.info-card {
+  margin: 0;
+  padding: clamp(20px, 3vw, 32px);
+}
+
+.mk-demo-card h2,
+.mk-demo-aside h2 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.mk-demo-card .notice-panel {
+  margin: 0 0 20px;
+}
+
+.mk-demo-form {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.mk-demo-form textarea {
+  width: 100%;
+}
+
+.mk-demo-count {
+  display: block;
+  margin-top: 4px;
+  text-align: right;
+}
+
+.mk-demo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin-top: 6px;
+}
+
+.mk-demo-actions .p-button {
+  width: auto;
+}
+
+/* Honeypot: off-screen, out of the tab order and the accessibility tree. */
+.mk-demo-honeypot {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.mk-demo-aside {
+  padding: clamp(20px, 3vw, 28px);
+  border: 1px solid var(--kedak-border);
+  border-radius: var(--kedak-card-radius);
+  background: var(--kedak-surface);
+}
+
+.mk-demo-aside ul {
+  display: grid;
+  gap: 14px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mk-demo-aside li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 10px;
+  color: var(--kedak-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.mk-demo-aside .pi {
+  margin-top: 3px;
+  color: var(--accent-text);
+}
+
+.mk-demo-done.notice-panel {
+  margin: 0;
+}
+
+@media (max-width: 520px) {
+  .mk-demo-actions .p-button {
+    width: 100%;
+  }
+}
+
+@media (min-width: 640px) {
+  .mk-demo-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mk-demo-span {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 960px) {
+  .mk-demo-layout {
+    grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
+    align-items: start;
+  }
+}

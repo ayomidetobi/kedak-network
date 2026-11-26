@@ -59,7 +59,7 @@ describe('ops access', () => {
 
   it('gives admin every page', () => {
     expect(openable('admin')).toHaveLength(pageRoles.size)
-    expect(pageRoles.size).toBe(11)
+    expect(pageRoles.size).toBe(13)
   })
 
   it('never redirects a role to a page it cannot open (no loops)', () => {

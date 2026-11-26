@@ -271,7 +271,9 @@ const faq = computed<FaqItem[]>(() => [
             class="kedak-action mk-cta-button"
             label="Start a team"
           />
-          <MailLink :href="TALK_URL">Talk to us</MailLink>
+          <TextLink :to="{ name: 'demo-request', query: { from: 'teams' } }"
+            >Request a demo</TextLink
+          >
         </div>
         <ul class="mk-trust" aria-label="Good to know">
           <li><i class="pi pi-check" aria-hidden="true"></i> Up to {{ SEATS }} seats per team</li>

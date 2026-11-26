@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import Button from 'primevue/button'
+import { useDemoMode } from '../composables/useDemoMode'
 
 /**
  * Uniform secondary actions. One look per kind, everywhere:
@@ -48,6 +49,12 @@ const DEFAULTS: Record<
   delete: { label: 'Delete', icon: 'pi pi-trash', tone: 'is-danger', type: 'button' },
 }
 const preset = computed(() => DEFAULTS[props.kind])
+
+// Read-only demo: saving and deleting are off (edit/cancel still open and close forms).
+const { isDemo, disabledTitle } = useDemoMode()
+const demoLocked = computed(
+  () => isDemo.value && (props.kind === 'save' || props.kind === 'delete'),
+)
 </script>
 
 <template>
@@ -58,6 +65,7 @@ const preset = computed(() => DEFAULTS[props.kind])
     :icon="props.icon ?? preset.icon"
     :label="props.label ?? preset.label"
     :loading="props.loading"
-    :disabled="props.disabled"
+    :disabled="props.disabled || demoLocked"
+    :title="demoLocked ? disabledTitle : undefined"
   />
 </template>

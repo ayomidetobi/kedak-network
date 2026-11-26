@@ -76,6 +76,8 @@ tags:
     description: Computed access per account.
   - name: Admin
     description: "Kedak staff/support only: entitlement overrides and global flags."
+  - name: Demo
+    description: Request-and-approve read-only demo access (request form, one-time sign-in link).
 security:
   - sessionCookie: []
 paths:
@@ -501,6 +503,7 @@ paths:
         file: profile.files
         company-logo: profile.company
         signature: sharing.email-signature
+        card-background: sharing.print-card
       requestBody:
         required: true
         content:
@@ -2472,6 +2475,144 @@ paths:
           $ref: "#/components/responses/NotFound"
         "422":
           $ref: "#/components/responses/ValidationFailed"
+  /connect/profiles/{id}/print-card:
+    get:
+      tags:
+        - Sharing
+      operationId: getPrintCard
+      summary: Get the business card design
+      description: The profile's print card design (null until first saved) and this month's download quota. Owner only (404 for anyone else).
+      x-required-feature: sharing.print-card
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Profile id.
+          schema:
+            $ref: "#/components/schemas/Id"
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Design and quota.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrintCard"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+    put:
+      tags:
+        - Sharing
+      operationId: savePrintCard
+      summary: Save the business card design
+      description: "Autosaved by the designer (debounced 1 s). Validated completely: unknown keys, enums, #rrggbb colours, QR contrast (dark darker than light, at least 3:1), overrides up to 120 chars on one line, background `uploadId`s that are the caller's own `card-background` uploads, at most 16 KB. 422 pointers such as `/design/front/qr/dark`. Not audited (autosave)."
+      x-required-feature: sharing.print-card
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Profile id.
+          schema:
+            $ref: "#/components/schemas/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PrintCardSave"
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      responses:
+        "200":
+          description: Saved design.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrintCardSaved"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+  /connect/profiles/{id}/print-card/downloads:
+    post:
+      tags:
+        - Sharing
+      operationId: recordPrintCardDownload
+      summary: Count one print-ready download
+      description: "Call before generating the file. Counts against `printCardDownloads` for the current calendar month (UTC): Free 0, Pro 30, Team 30 per member. The user row is locked while counting so parallel clicks cannot exceed the limit. 409 `limit_reached` with `limit: printCardDownloads`, `limitValue` and `requiredPlan` (null when no plan raises it). One download covers either format."
+      x-required-feature: sharing.print-card
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Profile id.
+          schema:
+            $ref: "#/components/schemas/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PrintCardDownloadRequest"
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      responses:
+        "201":
+          description: Quota after this download.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrintCardQuota"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+  /connect/print-card/quota:
+    get:
+      tags:
+        - Sharing
+      operationId: getPrintCardQuota
+      summary: Business card download quota
+      description: Downloads used and left this calendar month (UTC).
+      x-required-feature: sharing.print-card
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Quota.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrintCardQuota"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
   /connect/profiles/{id}/wallet/apple:
     post:
       tags:
@@ -4133,6 +4274,64 @@ paths:
           $ref: "#/components/responses/NotFound"
         "422":
           $ref: "#/components/responses/ValidationFailed"
+  /connect/demo-requests:
+    post:
+      tags:
+        - Demo
+      operationId: requestConnectDemo
+      summary: Request a demo
+      description: "Read-only demo of a shared sample workspace (docs/networking-api-requirements.md#demo-access). In a demo session every unsafe request in every API (Connect and shop) answers 403 `demo_read_only`, except logout and token refresh; refresh keeps the demo claim and never extends past the end. Revoked or ended demos answer 401 `demo_ended`. Anonymous. Always 201 for a valid request: a duplicate open request for the same email, an email over its daily quota and a filled honeypot get the same answer and create nothing (never reveals whether an email already asked). No email to the requester; Kedak staff get one notification per new request. Throttled per IP (3/min, 10/day)."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DemoRequestInput"
+      security: []
+      responses:
+        "201":
+          description: Received.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DemoRequestReceived"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+  /connect/demo/sessions:
+    post:
+      tags:
+        - Demo
+      operationId: startConnectDemoSession
+      summary: Open the demo with the one-time link
+      description: Read-only demo of a shared sample workspace (docs/networking-api-requirements.md#demo-access). In a demo session every unsafe request in every API (Connect and shop) answers 403 `demo_read_only`, except logout and token refresh; refresh keeps the demo claim and never extends past the end. Revoked or ended demos answer 401 `demo_ended`. Exchanges the single-use token (72 h unused) for a 7-day read-only session (normal JWT cookies). Needs the CSRF token. 404 `demo_link_invalid`; 410 `demo_link_used`, `demo_link_expired`, `demo_access_revoked`; 409 `demo_workspace_missing`. Throttled 10/min per IP.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DemoSessionInput"
+      security: []
+      responses:
+        "200":
+          description: Demo session started.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DemoSession"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
 webhooks:
   leadCreated:
     post:
@@ -4619,6 +4818,7 @@ components:
         - sharing.wallet
         - sharing.email-signature
         - sharing.backgrounds
+        - sharing.print-card
         - sharing.nfc-cards
         - team.management
         - team.roles
@@ -4633,6 +4833,7 @@ components:
         - contacts
         - galleryImages
         - teamSeats
+        - printCardDownloads
     ShareSource:
       type: string
       enum:
@@ -4663,6 +4864,14 @@ components:
           format: email
         provider:
           $ref: "#/components/schemas/AuthProvider"
+        demo:
+          type: object
+          description: "Only on a read-only demo session (see Demo): when it ends."
+          required:
+            - endsAt
+          properties:
+            endsAt:
+              $ref: "#/components/schemas/DateTime"
     Session:
       type: object
       description: Returned after sign-in. The tokens themselves are set as HTTP-only cookies; a shop-style `accessToken` field may also be present but clients must not rely on it.
@@ -5455,6 +5664,7 @@ components:
         - gallery
         - file
         - signature
+        - card-background
     UploadRequest:
       type: object
       required:
@@ -6796,6 +7006,310 @@ components:
           $ref: "#/components/schemas/SignatureSettingsInput"
         background:
           $ref: "#/components/schemas/BackgroundSettings"
+    PrintCardQr:
+      type: object
+      description: "`dark` must be darker than `light` with at least 3:1 contrast (422 on `/design/<side>/qr/dark`)."
+      required:
+        - show
+        - position
+        - size
+        - dark
+        - light
+      properties:
+        show:
+          type: boolean
+        position:
+          type: string
+          enum:
+            - left
+            - center
+            - right
+        size:
+          type: string
+          enum:
+            - s
+            - m
+            - l
+        dark:
+          type: string
+          description: "#rrggbb."
+          pattern: ^#[0-9a-fA-F]{6}$
+        light:
+          type: string
+          description: "#rrggbb."
+          pattern: ^#[0-9a-fA-F]{6}$
+      additionalProperties: false
+    PrintCardImage:
+      type: object
+      required:
+        - uploadId
+        - fit
+        - position
+        - overlay
+      properties:
+        uploadId:
+          type: string
+          description: A `card-background` upload owned by the caller.
+        url:
+          type: string
+          description: Set by the server from `uploadId`; ignored on input.
+        fit:
+          type: string
+          enum:
+            - cover
+            - contain
+        position:
+          type: string
+          enum:
+            - center
+            - top
+            - bottom
+            - left
+            - right
+        overlay:
+          type: string
+          enum:
+            - none
+            - darken
+            - lighten
+      additionalProperties: false
+    PrintCardSide:
+      type: object
+      required:
+        - fields
+        - align
+        - valign
+        - scale
+        - font
+        - qr
+        - image
+      properties:
+        fields:
+          type: array
+          items:
+            type: string
+            enum:
+              - fullName
+              - jobTitle
+              - company
+              - phone
+              - email
+              - website
+              - location
+              - logo
+          uniqueItems: true
+          maxItems: 8
+        align:
+          type: string
+          enum:
+            - left
+            - center
+            - right
+        valign:
+          type: string
+          enum:
+            - top
+            - middle
+            - bottom
+        scale:
+          type: string
+          enum:
+            - s
+            - m
+            - l
+        font:
+          type: string
+          enum:
+            - sans
+            - serif
+            - mono
+        qr:
+          $ref: "#/components/schemas/PrintCardQr"
+        image:
+          oneOf:
+            - $ref: "#/components/schemas/PrintCardImage"
+            - type: "null"
+      additionalProperties: false
+    PrintCardDesign:
+      type: object
+      description: Business card design (every key whitelisted; at most 16 KB as JSON).
+      required:
+        - version
+        - size
+        - showGuides
+        - template
+        - pattern
+        - colors
+        - overrides
+        - front
+        - back
+      properties:
+        version:
+          type: integer
+          enum:
+            - 1
+        size:
+          type: string
+          enum:
+            - eu
+            - us
+          description: eu = 85 x 55 mm, us = 3.5 x 2 in.
+        showGuides:
+          type: boolean
+        template:
+          type: string
+          enum:
+            - ink
+            - paper
+            - copper
+            - minimal
+            - bold
+            - waves
+        pattern:
+          type: string
+          enum:
+            - none
+            - glow
+            - rule
+            - band
+            - waves
+        colors:
+          type: object
+          required:
+            - background
+            - background2
+            - gradient
+            - text
+            - accent
+          properties:
+            background:
+              type: string
+              description: "#rrggbb."
+              pattern: ^#[0-9a-fA-F]{6}$
+            background2:
+              type: string
+              description: "#rrggbb."
+              pattern: ^#[0-9a-fA-F]{6}$
+            gradient:
+              type: boolean
+            text:
+              type: string
+              description: "#rrggbb."
+              pattern: ^#[0-9a-fA-F]{6}$
+            accent:
+              type: string
+              description: "#rrggbb."
+              pattern: ^#[0-9a-fA-F]{6}$
+          additionalProperties: false
+        overrides:
+          type: object
+          description: Card-only text replacing the profile value (single line, at most 120 characters).
+          properties:
+            fullName:
+              type: string
+              maxLength: 120
+            jobTitle:
+              type: string
+              maxLength: 120
+            company:
+              type: string
+              maxLength: 120
+            phone:
+              type: string
+              maxLength: 120
+            email:
+              type: string
+              maxLength: 120
+            website:
+              type: string
+              maxLength: 120
+            location:
+              type: string
+              maxLength: 120
+          additionalProperties: false
+        front:
+          $ref: "#/components/schemas/PrintCardSide"
+        back:
+          $ref: "#/components/schemas/PrintCardSide"
+      additionalProperties: false
+    PrintCardQuota:
+      type: object
+      required:
+        - limit
+        - used
+        - remaining
+        - resetsAt
+      properties:
+        limit:
+          type:
+            - integer
+            - "null"
+          description: Downloads per calendar month (UTC); null = unlimited.
+        used:
+          type: integer
+        remaining:
+          type:
+            - integer
+            - "null"
+        resetsAt:
+          $ref: "#/components/schemas/DateTime"
+    PrintCard:
+      type: object
+      required:
+        - profileId
+        - design
+        - updatedAt
+        - quota
+      properties:
+        profileId:
+          $ref: "#/components/schemas/Id"
+        design:
+          oneOf:
+            - $ref: "#/components/schemas/PrintCardDesign"
+            - type: "null"
+          description: Null until first saved; the designer starts from its defaults.
+        updatedAt:
+          oneOf:
+            - $ref: "#/components/schemas/DateTime"
+            - type: "null"
+        quota:
+          $ref: "#/components/schemas/PrintCardQuota"
+    PrintCardSaved:
+      type: object
+      required:
+        - profileId
+        - design
+        - updatedAt
+      properties:
+        profileId:
+          $ref: "#/components/schemas/Id"
+        design:
+          $ref: "#/components/schemas/PrintCardDesign"
+        updatedAt:
+          $ref: "#/components/schemas/DateTime"
+    PrintCardSave:
+      type: object
+      required:
+        - design
+      properties:
+        design:
+          $ref: "#/components/schemas/PrintCardDesign"
+    PrintCardDownloadRequest:
+      type: object
+      required:
+        - format
+        - size
+      properties:
+        format:
+          type: string
+          enum:
+            - pdf
+            - png
+        size:
+          type: string
+          enum:
+            - eu
+            - us
     GoogleWalletPass:
       type: object
       required:
@@ -6992,6 +7506,7 @@ components:
         - contacts
         - galleryImages
         - teamSeats
+        - printCardDownloads
       properties:
         profiles:
           type:
@@ -7009,6 +7524,11 @@ components:
           type:
             - integer
             - "null"
+        printCardDownloads:
+          type:
+            - integer
+            - "null"
+          description: Business card designer downloads per calendar month (UTC), per member on Team.
     Plan:
       type: object
       required:
@@ -7741,3 +8261,84 @@ components:
                     $ref: "#/components/schemas/MemberStatus"
                   previous:
                     $ref: "#/components/schemas/MemberMetrics"
+    DemoTeamSize:
+      type: string
+      enum:
+        - 1-10
+        - 11-50
+        - 51-200
+        - 201-1000
+        - 1000+
+      description: Team size band.
+    DemoRequestInput:
+      type: object
+      required:
+        - name
+        - email
+        - company
+        - teamSize
+      properties:
+        name:
+          type: string
+          description: 2-120 characters.
+          minLength: 2
+          maxLength: 120
+        email:
+          type: string
+          description: Work email; lowercased. Reserved and known throwaway domains are refused (422 `disposable` / `invalid`).
+          format: email
+          maxLength: 254
+        company:
+          type: string
+          minLength: 1
+          maxLength: 120
+        teamSize:
+          $ref: "#/components/schemas/DemoTeamSize"
+        message:
+          type: string
+          description: Optional.
+          maxLength: 1000
+        source:
+          type: string
+          description: "Page that linked to the form: demo, teams, pricing, landing."
+          maxLength: 30
+        website:
+          type: string
+          description: "Honeypot: leave empty. A filled value gets the same 201 and nothing is stored."
+    DemoRequestReceived:
+      type: object
+      description: The same answer for a new, duplicate or honeypot request.
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - received
+    DemoSessionInput:
+      type: object
+      required:
+        - token
+      properties:
+        token:
+          type: string
+          description: The one-time token from the approval email link (/demo/{token}).
+    DemoSession:
+      type: object
+      description: A read-only demo session of the shared demo workspace (HTTP-only JWT cookies set).
+      required:
+        - user
+        - expiresAt
+        - demo
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        expiresAt:
+          $ref: "#/components/schemas/DateTime"
+        demo:
+          type: object
+          required:
+            - endsAt
+          properties:
+            endsAt:
+              $ref: "#/components/schemas/DateTime"

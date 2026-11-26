@@ -18,6 +18,7 @@ export const OPS_NAV_SECTIONS: NavSection[] = [
       { name: 'ops-accounts', label: 'Accounts', icon: 'pi pi-users' },
       { name: 'ops-teams', label: 'Teams', icon: 'pi pi-briefcase' },
       { name: 'ops-subscriptions', label: 'Subscriptions', icon: 'pi pi-wallet' },
+      { name: 'ops-demo-requests', label: 'Demo requests', icon: 'pi pi-inbox' },
     ],
   },
   {

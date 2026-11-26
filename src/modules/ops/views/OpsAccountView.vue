@@ -233,6 +233,15 @@ const tiles = computed(() => {
                   }}</template>
                 </dd>
               </div>
+              <div>
+                <dt>Print card downloads</dt>
+                <dd>
+                  <SkeletonText v-if="loading" width="5rem" />
+                  <template v-else
+                    >{{ account?.printCardDownloadsThisMonth ?? 0 }} this month</template
+                  >
+                </dd>
+              </div>
             </dl>
           </section>
         </aside>

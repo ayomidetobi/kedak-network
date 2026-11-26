@@ -22,6 +22,13 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from 'axios'
 import { markAccountSuspended } from './accountStatus'
+import {
+  DEMO_READ_ONLY_MESSAGE,
+  demoAllows,
+  demoMode,
+  markDemoEnded,
+  markDemoReadOnly,
+} from './demoStatus'
 import { NotFoundError, NotSignedInError, PendingIntegrationError, ServiceError } from './errors'
 
 export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? '/api/v1'
@@ -109,6 +116,11 @@ export function installInterceptors(instance: AxiosInstance) {
 
   instance.interceptors.request.use(async (config) => {
     const method = (config.method ?? 'get').toLowerCase()
+    if (demoMode.value && !SAFE_METHODS.has(method) && !demoAllows(pathOf(config))) {
+      // Read-only demo: the API would answer 403 demo_read_only; don't even send it.
+      markDemoReadOnly()
+      throw new ServiceError(`${DEMO_READ_ONLY_MESSAGE}.`, 'demo_read_only')
+    }
     if (!SAFE_METHODS.has(method) && pathOf(config) !== '/auth/csrf') {
       const token = csrfToken ?? (await fetchCsrfToken())
       config.headers.set('X-CSRFToken', token)
@@ -237,7 +249,10 @@ export function toServiceError(error: unknown): ServiceError {
     if (field && !(field in fields)) fields[field] = item.message
   }
 
-  if (status === 401) return withCause(new NotSignedInError(), failure)
+  if (status === 401) {
+    if (code === 'demo_ended') markDemoEnded()
+    return withCause(new NotSignedInError(), failure)
+  }
   if (status === 404) return withCause(new NotFoundError(detail || undefined), failure)
   if (status === 503 && code === 'integration_not_configured') {
     const feature =
@@ -252,6 +267,11 @@ export function toServiceError(error: unknown): ServiceError {
       new ServiceError(detail || 'Your Kedak Connect account is suspended.', code),
       failure,
     )
+  }
+  if (status === 403 && code === 'demo_read_only') {
+    // Read-only demo session: one toast app-wide (demoStatus.ts), never an error page.
+    markDemoReadOnly()
+    return withCause(new ServiceError(detail || `${DEMO_READ_ONLY_MESSAGE}.`, code), failure)
   }
   if (status === 403 && FEATURE_CODES.has(code)) {
     return withCause(

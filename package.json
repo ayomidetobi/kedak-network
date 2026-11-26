@@ -18,6 +18,7 @@
     "@primevue/forms": "^4.5.0",
     "@tanstack/vue-query": "^5.108.2",
     "axios": "^1.21.1",
+    "jspdf": "4.2.1",
     "pinia": "^2.3.0",
     "primeicons": "^8.0.2",
     "primevue": "^4.3.5",

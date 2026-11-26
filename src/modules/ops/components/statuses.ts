@@ -1,8 +1,14 @@
-import type { AccountStatus, CardStatus, PlanKey, SubscriptionStatus } from '../types'
+import type {
+  AccountStatus,
+  CardStatus,
+  DemoRequestStatus,
+  PlanKey,
+  SubscriptionStatus,
+} from '../types'
 
 /** Badge colours: ok = green, info = blue, warn = amber, danger = red, neutral = grey. */
 export type StatusTone = 'ok' | 'info' | 'warn' | 'danger' | 'neutral'
-export type StatusKind = 'account' | 'card' | 'subscription'
+export type StatusKind = 'account' | 'card' | 'subscription' | 'demo'
 
 interface StatusMeta {
   label: string
@@ -29,6 +35,13 @@ export const STATUS_META = {
     past_due: { label: 'Past due', tone: 'warn', icon: 'pi pi-exclamation-triangle' },
     canceled: { label: 'Canceled', tone: 'neutral', icon: 'pi pi-times-circle' },
   } satisfies Record<SubscriptionStatus, StatusMeta>,
+  demo: {
+    pending: { label: 'Pending', tone: 'info', icon: 'pi pi-inbox' },
+    approved: { label: 'Approved', tone: 'ok', icon: 'pi pi-check-circle' },
+    declined: { label: 'Declined', tone: 'neutral', icon: 'pi pi-times-circle' },
+    revoked: { label: 'Revoked', tone: 'danger', icon: 'pi pi-ban' },
+    expired: { label: 'Expired', tone: 'warn', icon: 'pi pi-clock' },
+  } satisfies Record<DemoRequestStatus, StatusMeta>,
 } as const
 
 export function statusMeta(kind: StatusKind, status: string): StatusMeta {

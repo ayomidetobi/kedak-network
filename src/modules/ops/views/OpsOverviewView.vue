@@ -94,6 +94,14 @@ const tiles = computed<Tile[]>(() => {
       detail: d ? `${n(d.cards.active)} active · ${n(d.cards.unclaimed)} in stock` : '',
       to: { name: 'ops-cards' },
     },
+    {
+      key: 'demo',
+      icon: 'pi pi-inbox',
+      label: 'Demo requests waiting',
+      value: n(d?.demoRequests?.pending ?? (d ? 0 : undefined)),
+      detail: 'Approve or decline in Ops',
+      to: { name: 'ops-demo-requests' },
+    },
   ]
 })
 

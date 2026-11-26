@@ -945,6 +945,85 @@ the removal.
 
 ---
 
+## Demo requests
+
+<a id="demo-requests"></a>
+
+Service: `src/modules/ops/services/demoRequests.ts`. Pages: `/ops/demo-requests` (list with status
+tabs) and `/ops/demo-requests/:id` (`OpsDemoRequestsView.vue`, `OpsDemoRequestView.vue`), ops and
+admin; production gets 403. Live in `kedak-bank-api/apps/connect_ops/demo_requests_*.py` (rules)
+and `apps/connect_demo` (public side, sessions). Public side:
+[networking brief › Demo access](networking-api-requirements.md#demo-access).
+
+Request payload (list rows and detail are the same shape):
+
+```json
+{
+  "id": "dmr_…", "name": "Ada Lovelace", "email": "ada@analytical.io", "company": "Analytical",
+  "teamSize": "11-50", "message": "…", "source": "teams",
+  "status": "pending | approved | declined | revoked | expired",
+  "createdAt": "…", "decidedAt": null, "decidedBy": null, "declineNote": null,
+  "access": null | {
+    "id": "dma_…", "state": "unused | active | ended | revoked | expired",
+    "linkExpiresAt": "…", "firstUsedAt": null, "endsAt": null,
+    "sends": 1, "lastSentAt": "…", "resendAvailableAt": "… | null"
+  },
+  "permissions": { "approve": true, "decline": true, "revoke": false, "resend": false }
+}
+```
+
+`status` is derived on read: an approved request whose link expired unused or whose 7 days are
+over reads (and filters) as `expired`.
+
+### `GET /connect/ops/demo-requests`
+
+Query: `q` (name, email, company), `status`, `sort` (`newest` default, `oldest`), `limit`, `cursor`.
+Response: `{ data, nextCursor, total, counts: { pending, approved, declined, revoked, expired },
+notifications: { sentToday, skippedToday, dailyCap } }`. The page shows a warning when staff
+notification emails were skipped today (daily cap 20).
+
+### `GET /connect/ops/demo-requests/{id}`
+
+404 `demo_request_not_found`.
+
+### `POST /connect/ops/demo-requests/{id}/approve`
+
+Body `{}`. Pending only (409 `not_pending`); 409 `demo_workspace_missing` until the demo workspace
+is set up (`manage.py setup_connect_demo_workspace`). Creates the access with a fresh token and
+sends exactly one email with the link after commit. Audit `connect.demo.approved`.
+
+### `POST /connect/ops/demo-requests/{id}/decline`
+
+Body `{ note?: string (≤ 500), sendNote?: boolean }`. Pending only. The note is kept for staff and
+emailed only when `sendNote` is true (422 `/note` when true without a note). Audit
+`connect.demo.declined`.
+
+### `POST /connect/ops/demo-requests/{id}/revoke`
+
+Body `{ reason?: string }`. Approved with the link unused or the demo running (409 `not_active`).
+The link stops working and an open session ends on its next request. The UI asks to type the
+requester's email. Audit `connect.demo.revoked`.
+
+### `POST /connect/ops/demo-requests/{id}/resend`
+
+Body `{}`. Approved, link never used, not revoked (409 `not_active` / `link_used`). Once only
+(409 `resend_limit`), at least 10 minutes after the last send (409 `resend_cooldown`, `retryAfter`
+seconds). A new token replaces the old one (the previous link stops working) with a fresh 72 h.
+Audit `connect.demo.link_resent`.
+
+### Staff notification email
+
+One email per new request (never for duplicates) to `CONNECT_DEMO_NOTIFY_EMAILS` (comma list) or,
+when unset, the SMTP account (`EMAIL_HOST_USER`) if it is a valid address; at most 20 per UTC day.
+It holds the request details and one "Review request" button to
+`{CONNECT_FRONTEND_URL}/ops/demo-requests/{id}`: no token, opening it approves nothing.
+
+### Overview
+
+`GET /connect/ops/overview` adds `demoRequests: { pending }` (tile "Demo requests waiting"). The
+demo workspace (owner and its seeded team) is left out of the account, profile and sign-up
+numbers and of Audience visits.
+
 ## Audit log
 
 Mock: `src/modules/ops/services/audit.ts`. Page: `/ops/audit` (`OpsAuditView.vue`), ops and admin.

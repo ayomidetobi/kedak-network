@@ -5,6 +5,7 @@ import Button from 'primevue/button'
 import BarsLoader from '../components/BarsLoader.vue'
 import NoticePanel from '../components/NoticePanel.vue'
 import BrandMark from '../components/BrandMark.vue'
+import DemoBanner from '../components/DemoBanner.vue'
 import PersonAvatar from '../components/PersonAvatar.vue'
 import { useTheme } from '../composables/useTheme'
 import { accountSuspended } from '../services/accountStatus'
@@ -216,6 +217,7 @@ async function signOut() {
       ></button>
 
       <div class="connect-content">
+        <DemoBanner />
         <main v-if="accountSuspended" class="journey-main">
           <NoticePanel
             title="Your Kedak Connect account is suspended."

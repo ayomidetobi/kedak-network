@@ -27,7 +27,13 @@ const FLAGS = { flags: envFlags() }
 /** Features released to everyone (a feature with its flag off is not advertised). */
 export const PUBLIC_FEATURES: FeatureKey[] = FEATURE_KEYS.filter((key) => flagEnabled(key, FLAGS))
 
-export const LIMIT_ORDER: LimitKey[] = ['profiles', 'contacts', 'galleryImages', 'teamSeats']
+export const LIMIT_ORDER: LimitKey[] = [
+  'profiles',
+  'contacts',
+  'galleryImages',
+  'teamSeats',
+  'printCardDownloads',
+]
 
 /** Value for a table cell: "Unlimited", "—" for none, or the number. */
 export function limitValue(plan: PlanKey, key: LimitKey): string {

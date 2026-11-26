@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { yearlyDiscountPercent, type BillingInterval } from '../features/plans'
 import { usePublicPlans } from '../queries/plans'
+import TextLink from '../components/TextLink.vue'
 import BillingToggle from '../marketing/components/BillingToggle.vue'
 import MarketingCta from '../marketing/components/MarketingCta.vue'
 import MarketingFaq from '../marketing/components/MarketingFaq.vue'
@@ -88,6 +89,12 @@ const faq = computed<FaqItem[]>(() => [
         <i class="pi pi-info-circle" aria-hidden="true"></i>
         Checkout isn’t open yet: prices show what plans will cost at launch. Explore any plan in
         your workspace preview in the meantime.
+      </p>
+      <p class="mk-center-link mk-demo-link">
+        Choosing for a team?
+        <TextLink :to="{ name: 'demo-request', query: { from: 'pricing' } }"
+          >Request a demo</TextLink
+        >
       </p>
     </section>
 

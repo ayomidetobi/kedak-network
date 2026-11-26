@@ -1,7 +1,9 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { clearAccountSuspended } from '../services/accountStatus'
 import * as authApi from '../services/auth'
+import { startDemoSession } from '../services/demo'
+import { clearDemoEnded, setDemoMode } from '../services/demoStatus'
 import { queryClient } from '../queries/query-client'
 import type { Account, AccountRole } from '../types/network'
 
@@ -15,6 +17,8 @@ export type StaffRole = Exclude<AccountRole, 'customer'>
 export const useAuthStore = defineStore('auth', () => {
   const account = ref<Account | null>(null)
   const restored = ref(false)
+  // Read-only demo: the HTTP layer and the page-wide lock read this flag (services/demoStatus.ts).
+  watch(account, (next) => setDemoMode(Boolean(next?.demo)), { immediate: true, flush: 'sync' })
 
   const isSignedIn = computed(() => account.value !== null)
   const firstName = computed(() => account.value?.name.split(' ')[0] ?? '')
@@ -22,6 +26,9 @@ export const useAuthStore = defineStore('auth', () => {
   const role = computed<AccountRole>(() => account.value?.role ?? 'customer')
   const isStaff = computed(() => role.value !== 'customer')
   const isAdmin = computed(() => role.value === 'admin')
+  /** Read-only demo session (server-enforced; see services/demo.ts). */
+  const isDemo = computed(() => Boolean(account.value?.demo))
+  const demoEndsAt = computed(() => account.value?.demo?.endsAt ?? null)
   /** The staff role, or null for customers and signed-out visitors. */
   const staffRole = computed<StaffRole | null>(() =>
     role.value === 'customer' ? null : role.value,
@@ -39,6 +46,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   function signedIn(next: Account) {
     clearAccountSuspended()
+    clearDemoEnded()
     queryClient.clear()
     account.value = next
     restored.value = true
@@ -61,6 +69,11 @@ export const useAuthStore = defineStore('auth', () => {
     signedIn(await authApi.logInDemo())
   }
 
+  /** Opens the read-only demo with the one-time link's token (replaces any current session). */
+  async function startDemo(token: string) {
+    signedIn(await startDemoSession(token))
+  }
+
   async function updateName(name: string) {
     account.value = await authApi.updateName(name)
   }
@@ -81,11 +94,14 @@ export const useAuthStore = defineStore('auth', () => {
     isStaff,
     isAdmin,
     staffRole,
+    isDemo,
+    demoEndsAt,
     restore,
     logIn,
     signUp,
     logInWithGoogle,
     logInDemo,
+    startDemo,
     updateName,
     signOut,
   }

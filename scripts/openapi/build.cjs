@@ -102,6 +102,7 @@ const tags = [
   ['Billing', 'Plans, subscription, checkout and billing webhooks.'],
   ['Entitlements', 'Computed access per account.'],
   ['Admin', 'Kedak staff/support only: entitlement overrides and global flags.'],
+  ['Demo', 'Request-and-approve read-only demo access (request form, one-time sign-in link).'],
 ].map(([name, description]) => ({ name, description }))
 
 const description = `Contract for the API that Kedak Connect (the networking app) needs. Kedak Connect is frontend-only today (mock services in \`localStorage\`); this contract is what the backend team will build. Source of truth: \`docs/networking-api-requirements.md\`, \`src/types/network.ts\` and the \`TODO(api)\` headers of \`src/services/*.ts\`.

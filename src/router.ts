@@ -10,6 +10,7 @@ import { checkAccess } from './features/access'
 import type { FeatureKey } from './features/catalog'
 import { featureKeys } from './features/useFeatures'
 import { queryClient } from './queries/query-client'
+import { demoEnded } from './services/demoStatus'
 import { getAccess } from './services/subscription'
 import { useAuthStore, type StaffRole } from './stores/auth'
 
@@ -39,6 +40,7 @@ export const ROUTE_FEATURES: Partial<Record<string, FeatureKey>> = {
   integration: 'connections.integrations',
   wallet: 'sharing.wallet',
   backgrounds: 'sharing.backgrounds',
+  'print-card': 'sharing.print-card',
   team: 'team.management',
   'team-members': 'team.management',
   'team-member': 'team.management',
@@ -146,6 +148,19 @@ const routes: RouteRecordRaw[] = [
     component: () => import('./views/InviteView.vue'),
     meta: { title: 'Team invitation' },
   },
+  // Read-only demo: the request form, and the one-time link from the approval email.
+  {
+    path: '/demo',
+    name: 'demo-request',
+    component: () => import('./views/DemoRequestView.vue'),
+    meta: { title: 'Request a demo' },
+  },
+  {
+    path: '/demo/:token',
+    name: 'demo-sign-in',
+    component: () => import('./views/DemoSignInView.vue'),
+    meta: { title: 'Your demo' },
+  },
   {
     path: '/app',
     component: () => import('./layouts/WorkspaceLayout.vue'),
@@ -202,6 +217,8 @@ router.beforeEach(async (to) => {
   const auth = useAuthStore()
   await auth.restore()
   if (to.meta.requiresAuth && !auth.isSignedIn) {
+    // A read-only demo that just ended (401 demo_ended) goes to "Your demo has ended".
+    if (demoEnded.value) return { name: 'demo-request', query: { ended: '1' } }
     return { name: 'login', query: { redirect: to.fullPath } }
   }
   if (to.meta.guestOnly && auth.isSignedIn) return { name: 'dashboard' }

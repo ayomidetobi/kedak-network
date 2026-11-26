@@ -154,6 +154,13 @@ export const FEATURES = {
     plans: PAID,
     flag: true,
   },
+  'sharing.print-card': {
+    label: 'Business card designer',
+    description: 'Design a printed business card from your profile and download a print-ready PDF.',
+    category: 'Sharing',
+    plans: PAID,
+    flag: true,
+  },
   'sharing.nfc-cards': {
     label: 'Smart card management',
     description: 'Register cards and choose what each one opens.',

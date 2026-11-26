@@ -38,4 +38,10 @@ export const sharingRoutes: RouteRecordRaw[] = [
     component: () => import('./views/BackgroundsView.vue'),
     meta: { title: 'Virtual backgrounds' },
   },
+  {
+    path: 'share/print-card',
+    name: 'print-card',
+    component: () => import('./views/PrintCardView.vue'),
+    meta: { title: 'Business card designer' },
+  },
 ]
