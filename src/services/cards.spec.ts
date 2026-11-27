@@ -11,15 +11,17 @@ vi.mock('./http', () => ({
 import { del, get, patch, post } from './http'
 import {
   cardActions,
+  checkCardActivation,
+  formatActivationCode,
+  isTapToken,
   listCards,
-  normaliseSerial,
   registerCard,
   removeCard,
   resolveCard,
   setCardStatus,
   statusAfter,
   updateCard,
-  validateSerial,
+  validateActivationCode,
 } from './cards'
 import { ServiceError } from './errors'
 
@@ -31,7 +33,7 @@ const mockedDel = vi.mocked(del)
 function card(overrides: Partial<NfcCard> = {}): NfcCard {
   return {
     id: 'card_1',
-    serial: 'KD-NFC-048213',
+    serial: 'KD-4F2A-9C7X',
     label: 'Card',
     finish: 'Black',
     status: 'active',
@@ -48,16 +50,22 @@ beforeEach(() => {
   vi.resetAllMocks()
 })
 
-describe('serial validation', () => {
-  it('accepts KD-NFC-000000 and tidies variants', () => {
-    expect(validateSerial('KD-NFC-048213')).toBe('')
-    expect(normaliseSerial(' kd nfc 048213 ')).toBe('KD-NFC-048213')
-    expect(validateSerial('kdnfc048213')).toBe('')
+describe('activation code', () => {
+  it('accepts 12 characters in any case, with dashes or spaces', () => {
+    expect(validateActivationCode('ABCD-EFGH-JKMN')).toBe('')
+    expect(validateActivationCode(' abcd efgh jkmn ')).toBe('')
+    expect(formatActivationCode('abcdefghjkmn')).toBe('ABCD-EFGH-JKMN')
   })
-  it('rejects empty and malformed serials', () => {
-    expect(validateSerial('')).not.toBe('')
-    expect(validateSerial('KD-NFC-12')).toBe('Use the format KD-NFC-000000.')
-    expect(validateSerial('AB-NFC-048213')).not.toBe('')
+  it('rejects empty, short and look-alike characters', () => {
+    expect(validateActivationCode('')).not.toBe('')
+    expect(validateActivationCode('ABCD-EFGH')).not.toBe('')
+    expect(validateActivationCode('ABCD-EFGH-JKM0')).not.toBe('') // 0 is not in the alphabet
+    expect(validateActivationCode('KD-NFC-048213')).not.toBe('')
+  })
+  it('recognises tap tokens only', () => {
+    expect(isTapToken('aB3dE5gH7jK9mN2pQ4sT6v')).toBe(true)
+    expect(isTapToken('KD-4F2A-9C7X')).toBe(false)
+    expect(isTapToken('KD-NFC-000001')).toBe(false)
   })
 })
 
@@ -73,27 +81,37 @@ describe('listCards', () => {
 })
 
 describe('registerCard', () => {
-  it('normalises the serial and omits empty optional fields', async () => {
+  it('sends the activation code and omits empty optional fields', async () => {
     mockedPost.mockResolvedValue(card())
-    await registerCard({ serial: 'kd nfc 048213', label: '  ', profileId: null })
-    expect(mockedPost).toHaveBeenCalledWith('/connect/cards', { serial: 'KD-NFC-048213' })
+    await registerCard({ activationCode: ' abcd efgh jkmn ', label: '  ', profileId: null })
+    expect(mockedPost).toHaveBeenCalledWith('/connect/cards', { activationCode: 'abcd efgh jkmn' })
   })
 
-  it('sends label and profile', async () => {
+  it('claims a tapped card with its token, label and profile', async () => {
     mockedPost.mockResolvedValue(card())
-    await registerCard({ serial: 'KD-NFC-048213', label: ' Desk ', profileId: 'prf_1' })
+    await registerCard({ tapToken: 'aB3dE5gH7jK9mN2pQ4sT6v', label: ' Desk ', profileId: 'prf_1' })
     expect(mockedPost).toHaveBeenCalledWith('/connect/cards', {
-      serial: 'KD-NFC-048213',
+      tapToken: 'aB3dE5gH7jK9mN2pQ4sT6v',
       label: 'Desk',
       profileId: 'prf_1',
     })
   })
 
-  it('rejects a malformed serial before calling the API', async () => {
-    await expect(
-      registerCard({ serial: 'nope', label: '', profileId: null }),
-    ).rejects.toMatchObject({ code: 'invalid', fields: { serial: expect.any(String) } })
+  it('rejects a malformed code (or a serial) before calling the API', async () => {
+    for (const activationCode of ['nope', 'KD-4F2A-9C7X']) {
+      await expect(
+        registerCard({ activationCode, label: '', profileId: null }),
+      ).rejects.toMatchObject({ code: 'invalid', fields: { activationCode: expect.any(String) } })
+    }
     expect(mockedPost).not.toHaveBeenCalled()
+  })
+
+  it('checks whether a tapped card can be added', async () => {
+    mockedPost.mockResolvedValue({ state: 'ready', serial: 'KD-4F2A-9C7X', finish: 'Gold' })
+    expect((await checkCardActivation('aB3dE5gH7jK9mN2pQ4sT6v')).state).toBe('ready')
+    expect(mockedPost).toHaveBeenCalledWith('/connect/cards/activation', {
+      tapToken: 'aB3dE5gH7jK9mN2pQ4sT6v',
+    })
   })
 })
 
@@ -146,9 +164,9 @@ describe('status rules', () => {
 })
 
 describe('resolveCard', () => {
-  it('asks the public endpoint with the normalised serial', async () => {
+  it('asks the public endpoint with the token as is', async () => {
     mockedGet.mockResolvedValue({ kind: 'profile', slug: 'ana' })
-    expect(await resolveCard('kd-nfc-048213')).toEqual({ kind: 'profile', slug: 'ana' })
-    expect(mockedGet).toHaveBeenCalledWith('/connect/public/cards/KD-NFC-048213')
+    expect(await resolveCard('aB3dE5gH7jK9mN2pQ4sT6v')).toEqual({ kind: 'profile', slug: 'ana' })
+    expect(mockedGet).toHaveBeenCalledWith('/connect/public/cards/aB3dE5gH7jK9mN2pQ4sT6v')
   })
 })

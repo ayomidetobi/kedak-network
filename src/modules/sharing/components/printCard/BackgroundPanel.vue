@@ -82,6 +82,7 @@ const overlays = [
       icon="pi pi-upload"
       :label="image ? `Replace the ${sideName} image` : `Upload an image for the ${sideName}`"
       :loading="uploading"
+      data-demo-write
       @click="input?.click()"
     />
     <p v-if="error" class="upload-error" role="alert">

@@ -1322,3 +1322,12 @@ a.connect-mini-row:hover strong {
     align-items: flex-start;
   }
 }
+
+/* Card activation (/c/:token) */
+.card-claim-form {
+  display: grid;
+  gap: 0.5rem;
+  margin: 1rem 0 0.25rem;
+  max-width: 28rem;
+  text-align: left;
+}

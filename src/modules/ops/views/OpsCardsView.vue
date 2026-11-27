@@ -25,7 +25,7 @@ import type { CardBatchResult, CardFilters, CardFinish, CardSort, CardStatus } f
 
 /**
  * NFC card inventory (/ops/cards, production's home): status tiles as filters (?status=),
- * search, batch / team / finish filters, sort, cursor pages, "Add cards" and CSV export.
+ * search, batch / team / finish filters, sort, cursor pages, "Generate cards" and CSV export.
  * Filters live in the URL so Overview links and reloads land on the same list.
  */
 const route = useRoute()
@@ -157,7 +157,7 @@ const adding = ref(false)
 function onAdded(result: CardBatchResult) {
   toast.add({
     severity: 'success',
-    summary: `Added ${result.added} card${result.added === 1 ? '' : 's'}`,
+    summary: `Generated ${result.added} card${result.added === 1 ? '' : 's'}`,
     detail: result.batch,
     life: 2400,
   })
@@ -184,16 +184,15 @@ async function exportCsv() {
       title="NFC cards."
       :intro="
         auth.role === 'production'
-          ? 'Card stock and batches. Add new production runs, and mark stock lost or damaged.'
-          : 'Every Kedak card: stock, claimed, lost and deactivated. Add batches, change status and owners.'
+          ? 'Card stock and batches. Generate new production runs, and mark stock lost or damaged.'
+          : 'Every Kedak card: stock, claimed, lost and deactivated. Generate batches, change status and owners.'
       "
     >
       <template #actions>
         <Button
           class="kedak-action"
           icon="pi pi-plus"
-          label="Add cards"
-          :disabled="summary.isPending.value"
+          label="Generate cards"
           @click="adding = true"
         />
       </template>
@@ -314,10 +313,6 @@ async function exportCsv() {
       </section>
     </template>
 
-    <CardBatchDialog
-      v-model:visible="adding"
-      :next-serial-number="summary.data.value?.nextSerialNumber"
-      @added="onAdded"
-    />
+    <CardBatchDialog v-model:visible="adding" @added="onAdded" />
   </main>
 </template>

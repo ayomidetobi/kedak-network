@@ -140,7 +140,7 @@ const showRegister = ref(false)
             v-else-if="!all.length"
             icon="pi pi-credit-card"
             title="No cards yet"
-            text="Register the Kedak card you received with its serial number, or order one from the Kedak shop."
+            text="Tap the Kedak card you received with your phone, or enter its activation code. No card yet? Order one from the Kedak shop."
           >
             <a
               :href="KEDAK_SHOP_URL"
@@ -197,7 +197,7 @@ const showRegister = ref(false)
             <i class="pi pi-plus" aria-hidden="true"></i>
             <span>
               <strong>Register a card</strong>
-              <small>Use the serial printed on the back (KD-NFC-000000).</small>
+              <small>Use the activation code on the packaging, or tap the card.</small>
             </span>
           </button>
         </section>

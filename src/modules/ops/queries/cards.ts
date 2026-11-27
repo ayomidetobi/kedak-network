@@ -1,13 +1,13 @@
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import {
-  addCardBatch,
   changeCardStatus,
   deleteCard,
+  generateCards,
   getCardSummary,
   getOpsCard,
-  previewCardBatch,
   reassignCard,
+  regenerateCardSecrets,
   releaseCard,
   searchCardAccounts,
 } from '../services/cards'
@@ -102,15 +102,21 @@ export function useDeleteCard() {
   })
 }
 
-/** Live check while the batch dialog is filled in (dry run, nothing saved). */
-export function usePreviewCardBatch() {
-  return useMutation({ mutationFn: (input: CardBatchInput) => previewCardBatch(input) })
-}
-
-export function useAddCardBatch() {
+/** Generate cards: the result carries the one-time factory CSV. */
+export function useGenerateCards() {
   const after = useAfterCardWrite()
   return useMutation({
-    mutationFn: (input: CardBatchInput) => addCardBatch(input),
+    mutationFn: (input: CardBatchInput) => generateCards(input),
+    onSuccess: () => after(),
+  })
+}
+
+/** New tap URL and activation code for an unclaimed card (shown once). */
+export function useRegenerateCardSecrets() {
+  const after = useAfterCardWrite()
+  return useMutation({
+    mutationFn: (input: { id: string; reason?: string }) =>
+      regenerateCardSecrets(input.id, input.reason),
     onSuccess: () => after(),
   })
 }

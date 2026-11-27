@@ -9,6 +9,7 @@ import { useToast } from 'primevue/usetoast'
 import NoticePanel from '../../../components/NoticePanel.vue'
 import PageHeader from '../../../components/PageHeader.vue'
 import TextLink from '../../../components/TextLink.vue'
+import { useDemoMode } from '../../../composables/useDemoMode'
 import { planByKey } from '../../../features/plans'
 import { useFeatures } from '../../../features/useFeatures'
 import {
@@ -68,6 +69,10 @@ import { applyTemplate, defaultDesign } from '../utils/printCard/templates'
  * design autosaves to the API (1 s debounce, retried) so it follows the user across devices.
  * Downloads are print-ready files generated here (PDF with bleed and crop marks, or 600 dpi
  * PNGs) after the API counts one download against the monthly allowance.
+ *
+ * Read-only demo: the visitor can try every design tool on a local, unsaved copy. Nothing is
+ * ever saved or uploaded (no autosave is scheduled), and Download stays disabled because it
+ * counts against the account's monthly allowance.
  */
 const toast = useToast()
 const features = useFeatures()
@@ -75,6 +80,7 @@ const { profiles, profileId, profile, isPending, error } = useSelectedProfile()
 const recordQuery = usePrintCard(profileId)
 const save = useSavePrintCard()
 const recordDownload = useRecordPrintCardDownload()
+const { isDemo, disabledTitle } = useDemoMode()
 
 // --- Layout ----------------------------------------------------------------------------------
 const desktopQuery = window.matchMedia('(min-width: 1100px)')
@@ -110,6 +116,16 @@ const syncHistory = () => {
   canRedo.value = history.canRedo
 }
 
+// Autosave state (declared before the loader below: cached data runs it during setup).
+type SaveState = 'saved' | 'pending' | 'saving' | 'error' | 'blocked' | 'demo'
+const saveState = ref<SaveState>('saved')
+const saveError = ref('')
+const RETRY_DELAYS = [2000, 5000, 15000]
+let timer: ReturnType<typeof setTimeout> | undefined
+let attempt = 0
+let inFlight = false
+let again = false
+
 // The profile whose design is loaded (a ref so `ready` updates when it changes).
 const loadedFor = ref('')
 let lastSaved = ''
@@ -123,7 +139,7 @@ watch(
     design.value = next
     // A new design is not written until the first change.
     lastSaved = JSON.stringify(toApiDesign(next))
-    saveState.value = 'saved'
+    saveState.value = isDemo.value ? 'demo' : 'saved'
     history.reset(next)
     syncHistory()
   },
@@ -170,14 +186,6 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 // --- Autosave ----------------------------------------------------------------------------------
-type SaveState = 'saved' | 'pending' | 'saving' | 'error' | 'blocked'
-const saveState = ref<SaveState>('saved')
-const saveError = ref('')
-const RETRY_DELAYS = [2000, 5000, 15000]
-let timer: ReturnType<typeof setTimeout> | undefined
-let attempt = 0
-let inFlight = false
-let again = false
 
 const blockedReason = computed(() => {
   for (const key of ['front', 'back'] as const) {
@@ -196,6 +204,10 @@ function serialised() {
 function schedule(delay = 1000) {
   if (!loadedFor.value) return
   clearTimeout(timer)
+  if (isDemo.value) {
+    saveState.value = 'demo' // local preview only, never saved
+    return
+  }
   if (serialised() === lastSaved) {
     if (!inFlight) saveState.value = 'saved'
     return
@@ -210,7 +222,7 @@ function schedule(delay = 1000) {
 
 async function runSave() {
   clearTimeout(timer)
-  if (!loadedFor.value) return
+  if (!loadedFor.value || isDemo.value) return
   if (inFlight) {
     again = true
     return
@@ -256,6 +268,12 @@ function flushSave() {
 }
 
 watch(design, () => schedule(), { deep: true })
+// Demo mode can be known only after the page loaded (/auth/me): drop any pending save.
+watch(isDemo, (on) => {
+  if (!on) return
+  clearTimeout(timer)
+  if (loadedFor.value) saveState.value = 'demo'
+})
 
 function onBeforeUnload(event: BeforeUnloadEvent) {
   if (saveState.value === 'pending' || saveState.value === 'saving') {
@@ -286,6 +304,8 @@ const saveLabel = computed(() => {
       return 'Not saved'
     case 'blocked':
       return 'Not saved: fix the QR colours'
+    case 'demo':
+      return 'Demo: changes aren’t saved'
     default:
       return 'Saved'
   }
@@ -414,6 +434,7 @@ const moreItems = computed<MenuItem[]>(() => [
 const uploading = ref(false)
 const uploadError = ref('')
 async function onUpload(file: File) {
+  if (isDemo.value) return
   uploadError.value = ''
   uploading.value = true
   const side = selectedSide.value
@@ -465,7 +486,7 @@ const downloadItems = computed<MenuItem[]>(() => [
 async function download(format: PrintCardFormat) {
   const current = profile.value
   const content = data.value
-  if (!current || !content || busy.value) return
+  if (!current || !content || busy.value || isDemo.value) return
   busy.value = format
   limitNotice.value = null
   const snapshot = cloneDesign(design.value)
@@ -538,7 +559,8 @@ function sideLabel(side: SideKey) {
           icon="pi pi-download"
           :label="downloadLabel(quota)"
           :loading="busy !== null"
-          :disabled="!ready"
+          :disabled="!ready || isDemo"
+          :title="isDemo ? disabledTitle : undefined"
           aria-haspopup="true"
           aria-controls="print-download-menu"
           @click="downloadMenu?.toggle($event)"
@@ -701,9 +723,11 @@ function sideLabel(side: SideKey) {
                 :class="
                   saveState === 'saved'
                     ? 'pi pi-check'
-                    : saveState === 'error' || saveState === 'blocked'
-                      ? 'pi pi-exclamation-circle'
-                      : 'pi pi-cloud-upload'
+                    : saveState === 'demo'
+                      ? 'pi pi-info-circle'
+                      : saveState === 'error' || saveState === 'blocked'
+                        ? 'pi pi-exclamation-circle'
+                        : 'pi pi-cloud-upload'
                 "
                 aria-hidden="true"
               ></i>

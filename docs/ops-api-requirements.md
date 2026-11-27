@@ -259,7 +259,7 @@ Body `{ "reason": "Spam profile reported" }` (required). `200 OpsAccountRecord`.
 409 already suspended. **Connect only** (logins are shared with the shop): a `ConnectAccountState`
 row blocks the Connect workspace API (every `IsConnectUser` endpoint answers 403
 `account_suspended`); its public pages (`/@slug`: 403 `profile_unavailable`, not a 404) and card
-taps (`/c/{serial}`: the "deactivated" status page) are unavailable, and it leaves people search.
+taps (`/c/{token}`: the generic "not active yet" page) are unavailable, and it leaves people search.
 The Kedak shop account and its login are not affected. Nothing is deleted. Audit `account.suspend`, changes `status: active -> suspended`, note = reason.
 
 ### `POST /connect/ops/accounts/{id}/reactivate`
@@ -344,14 +344,24 @@ the plan has it; global release flags still win (same rule as `features/access.t
 Mock: `src/modules/ops/services/cards.ts` (specs `cards.spec.ts`). Pages: `/ops/cards`
 (`OpsCardsView.vue`, production's home) and `/ops/cards/:id` (`OpsCardView.vue`). Types:
 `types.ts` "Cards" (`OpsCardRow`, `OpsCardDetail`, `OpsCardSummary`, `CardBatchInput`,
-`CardBatchPreview`, `CardBatchResult`, `CardPermissions`).
+`CardBatchResult`, `CardSecrets`, `CardPermissions`).
 
 **Built** (`apps/connect_ops/cards_*.py`, tests `tests/connect/test_ops_cards.py`). Ids are the backend's
 `card_…` (cards) and `usr_…` (accounts); the frontend treats ids as opaque.
 
 Built on the existing model (`apps/connect_cards/models.py` `NfcCard`, rules in `services.py`):
 
-- Serials are `KD-NFC-` + 6 digits (`SERIAL_PATTERN`), normalised like `normalise_serial`.
+- Identifiers (`apps/connect_cards/card_ids.py`, 2026-11-27; the old sequential `KD-NFC-000000`
+  scheme is gone, existing rows were converted by migration `connect_cards.0004`):
+  - `serial` `KD-XXXX-XXXX`: random, alphabet `23456789ABCDEFGHJKMNPQRSTUVWXYZ`, last character a
+    weighted mod-31 check. Support id only: never a credential, never on the tap path.
+  - tap token: 22 base62 characters (~128 bits); the chip holds `CONNECT_FRONTEND_URL + /c/{token}`.
+    Stored as an HMAC-SHA256 digest (`tap_digest`, unique), key `CONNECT_CARD_KEY` (default
+    `SECRET_KEY`; never change it once cards are encoded).
+  - activation code `XXXX-XXXX-XXXX`: printed on the packaging, stored as an HMAC digest
+    (`claim_digest`, unique, null once used). Single use: claiming by code or by tap clears it.
+  - Plaintext tokens and codes exist only in the generate / regenerate responses (factory CSV).
+    Audit rows, logs, lists and detail pages never contain them.
 - **`unclaimed` is derived**: the model has no such status. The ops API reports a card with
   `owner = null` and status `unassigned`/`active` as `unclaimed` ("In stock"). `lost` and
   `deactivated` are reported as is, with or without an owner. `?status=unclaimed` filters on
@@ -359,8 +369,8 @@ Built on the existing model (`apps/connect_cards/models.py` `NfcCard`, rules in 
 - Status transitions are the customer endpoint's (`allowed_actions`/`change_status`):
   lost/deactivated -> `reactivate`; anything else -> `lose` or `deactivate`. Reactivate settles to
   `active` (profile or member), `unassigned` (owner, no profile) or `unclaimed` (no owner).
-- Card URL: `CONNECT_FRONTEND_URL + /c/{serial}` (fixed on the chip; reassigning never needs an
-  NFC write).
+- Card URL: `CONNECT_FRONTEND_URL + /c/{token}` (fixed on the chip; reassigning never needs an
+  NFC write). Release and reassign keep the same token.
 - New fields the ops area needs on `NfcCard`: `batch` (CharField 40, indexed), `notes` (300),
   `released_at` (nullable). `finish` and `order_reference` already exist.
 
@@ -368,13 +378,14 @@ Built on the existing model (`apps/connect_cards/models.py` `NfcCard`, rules in 
 
 Every card payload carries `permissions` for the requesting staff member:
 
-| Flag                                   | production               | ops | admin              |
-| -------------------------------------- | ------------------------ | --- | ------------------ |
-| `markLost`, `deactivate`               | only cards with no owner | yes | yes                |
-| `reactivate`                           | only cards with no owner | yes | yes                |
-| `release` (needs an owner), `reassign` | no                       | yes | yes                |
-| `delete`                               | no                       | no  | never-claimed only |
-| `viewOwner` (owner/team as links)      | no (plain text)          | yes | yes                |
+| Flag                                   | production               | ops  | admin              |
+| -------------------------------------- | ------------------------ | ---- | ------------------ |
+| `markLost`, `deactivate`               | only cards with no owner | yes  | yes                |
+| `reactivate`                           | only cards with no owner | yes  | yes                |
+| `release` (needs an owner), `reassign` | no                       | yes  | yes                |
+| `delete`                               | no                       | no   | never-claimed only |
+| `viewOwner` (owner/team as links)      | no (plain text)          | yes  | yes                |
+| `regenerateSecrets`                    | unclaimed stock only     | same | same               |
 
 Status flags also follow the transition rules (`markLost`/`deactivate` false on lost or
 deactivated cards, `reactivate` only on them). "Never claimed" = no owner, `registered_at` and
@@ -396,7 +407,7 @@ Response `200 Paged<OpsCardRow>`:
   "data": [
     {
       "id": "card_…",
-      "serial": "KD-NFC-004812",
+      "serial": "KD-4F2A-9C7X",
       "status": "active",
       "owner": { "id": "usr_…", "name": "Amara Okafor", "email": "amara.okafor@example.com" },
       "profile": { "id": "prf_…", "slug": "amara-okafor", "name": "Amara Okafor" },
@@ -433,13 +444,11 @@ every batch add) bumps the version, so the next read is fresh.
   },
   "batches": [{ "label": "Nov 2026 run", "count": 50 }],
   "teams": [{ "id": "team_…", "name": "Atlas Realty" }],
-  "finishes": ["Black", "Silver", "Gold", "Signature"],
-  "nextSerialNumber": 4980
+  "finishes": ["Black", "Silver", "Gold", "Signature"]
 }
 ```
 
-`batches` newest label first; `teams` that hold cards; `nextSerialNumber` = highest serial + 1
-(the default start of a range).
+`batches` newest label first; `teams` that hold cards.
 
 ### `GET /connect/ops/cards/export.csv`
 
@@ -449,32 +458,36 @@ filename="kedak-cards-YYYY-MM-DD.csv"`. Columns:
 `serial,status,finish,batch,owner_email,profile_slug,team,taps,last_tap_at,claimed_at,created_at`.
 Stream it (the inventory can grow to tens of thousands of rows).
 
-### `POST /connect/ops/cards/batches`
+### `POST /connect/ops/cards/batches` ("Generate cards")
 
-Adds a production batch of unclaimed cards. Permission: production, ops, admin.
+Creates a production batch of unclaimed cards with server-made identifiers. Permission:
+production, ops, admin (production handles stock).
 
-Body (`CardBatchInput`), either a range or a list:
+Body (`CardBatchInput`): `{ "count": 50, "batch": "Nov 2026 run", "finish": "Black", "notes": "Second press" }`.
+Rules: `count` 1–500; `batch` required, ≤ 40 chars; `finish` one of the four (default `Black`);
+`notes` ≤ 300. One transaction (`bulk_create`), owner null, status `unassigned`, a fresh random
+serial (checked against the inventory; the unique constraint is the final guard, retried with new
+values), tap token and activation code per card.
 
-```json
-{ "mode": "range", "start": 4980, "count": 50, "batch": "Nov 2026 run", "finish": "Black", "notes": "Second press", "skipDuplicates": false }
-{ "mode": "list", "serials": ["KD-NFC-004980", "kdnfc004981"], "batch": "Nov 2026 run", "skipDuplicates": true }
-```
-
-Rules: serials normalised then `^KD-NFC-\d{6}$`; 1–500 cards per batch; range must stay
-≤ `KD-NFC-999999`; `batch` required, ≤ 40 chars; `finish` one of the four (default `Black`);
-`notes` ≤ 300. Insert in one transaction (`bulk_create`), owner null, status `unassigned`.
-
-- `?dryRun=true` -> `200 CardBatchPreview` (nothing saved; used live while typing):
-  `{ "serials": [new…], "first", "last", "duplicatesInInput": [...], "existing": [...],
-"invalid": [{ "line": 4, "value": "BAD" }] }`. 422 only for range/size problems.
-- `201 CardBatchResult`: `{ "batch", "added": 49, "skipped": ["KD-NFC-004980"], "first", "last" }`.
-- `422 invalid` with field errors `/batch`, `/start`, `/count`, `/serials`, `/finish`.
-- `422 duplicate_serials` with `/serials` listing them, when a serial repeats in the input or
-  already exists and `skipDuplicates` is not true (with it, they are skipped and returned in
-  `skipped`). Unique constraint on `serial` stays the final guard (race -> same 422).
+- `201 CardBatchResult` (`Cache-Control: no-store`): `{ "batch", "added", "finish", "filename":
+"kedak-factory-nov-2026-run-YYYY-MM-DD.csv", "csv" }`. `csv` (UTF-8 with BOM) has the columns
+  `serial,finish,batch,tap_url,activation_code`: the **only copy** of the tap URLs and codes.
+  The UI downloads it straight away and offers "Download again" until the dialog closes.
+- `422 invalid` with field errors `/count`, `/batch`, `/finish`, `/notes`.
+- The old range/list modes, `?dryRun`, `skipDuplicates` and CSV import of factory serials are
+  gone (the factory encodes our URLs instead); extra fields are ignored.
 
 Audit `card.batch_add`: target = first new card, label `"<batch> (<n> cards)"`, changes
-`{ count, serials: "first – last" }`, note = notes.
+`{ count, finish }`, note = notes. No serials, tokens or codes in the audit row.
+
+### `POST /connect/ops/cards/{id}/secrets` ("Regenerate link and code")
+
+For a lost factory file or a damaged chip. Permission: production, ops, admin; only unclaimed
+cards (no owner, not lost/deactivated), else 409 `card_claimed`. Body `{ "reason"?: string }`.
+New tap token and activation code; the old ones stop working (the chip must be encoded again).
+`200 CardSecrets` (`no-store`): `{ id, serial, tapUrl, activationCode, filename, csv }`, shown
+once on the card page. Audit `card.secrets_regenerated` (label = serial, note = reason, no
+secrets).
 
 Production staff get 403 `permission_denied` on status changes of cards that have an owner;
 role checks (e.g. production calling release) answer 403 `forbidden`.
@@ -482,7 +495,8 @@ role checks (e.g. production calling release) answer 403 `forbidden`.
 ### `GET /connect/ops/cards/{id}`
 
 Permission: production, ops, admin. 404 `card_not_found`. Response `200 OpsCardDetail` = the
-row plus `notes`, `releasedAt`, `url` (`https://<connect site>/c/KD-NFC-004812`), `history`
+row plus `notes`, `releasedAt`, `activationPending` (unclaimed with an unused code; never the code
+or the tap URL), `history`
 (audit entries with target card `{id}`, newest first, `AuditEntry` shape) and `permissions`.
 
 ### `POST /connect/ops/cards/{id}/status`
@@ -516,6 +530,9 @@ changes `{ owner: { from, to }, status? }`. The picker searches `GET /connect/op
 Permission: admin. Only never-claimed cards (mis-encoded stock); otherwise 409 `card_claimed`
 ("deactivate it instead"). `204`. Audit `card.delete` (label = serial). UI: type the serial to
 confirm.
+
+Customer claims appear in a card's history as `card.claimed` (actor = the customer, changes
+`{ owner, method: tap | code }`).
 
 ---
 

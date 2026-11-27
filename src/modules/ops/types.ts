@@ -276,7 +276,7 @@ export type CardStatus = 'unclaimed' | 'active' | 'unassigned' | 'lost' | 'deact
 /** Row and detail for GET /connect/ops/cards(/{id}). */
 export interface OpsCard {
   id: string
-  /** Printed/programmed serial, e.g. KD-NFC-004812. The card URL is /c/{serial}. */
+  /** Random support serial printed on the card, e.g. KD-4F2A-9C7X. Not a secret, not the URL. */
   serial: string
   status: CardStatus
   owner: AccountRef | null
@@ -338,14 +338,16 @@ export interface CardPermissions {
   delete: boolean
   /** Owner shown as a link to the account page (ops, admin); production sees plain text. */
   viewOwner: boolean
+  /** New tap URL and activation code (any staff role, unclaimed stock only). */
+  regenerateSecrets: boolean
 }
 
 /** GET /connect/ops/cards/{id}. */
 export interface OpsCardDetail extends Omit<OpsCardRow, 'permissions'> {
   notes: string | null
   releasedAt: string | null
-  /** The fixed URL programmed on the card: https://<connect site>/c/{serial}. */
-  url: string
+  /** Unclaimed card whose activation code hasn't been used (the code itself is never shown). */
+  activationPending: boolean
   /** Audit entries for this card, newest first. */
   history: AuditEntry[]
   permissions: CardPermissions
@@ -357,44 +359,37 @@ export interface OpsCardSummary {
   batches: { label: string; count: number }[]
   teams: TeamRef[]
   finishes: CardFinish[]
-  /** Highest serial number in the inventory + 1 (default start for a range). */
-  nextSerialNumber: number
 }
 
 export type CardStatusAction = 'lose' | 'deactivate' | 'reactivate'
 
-/** POST /connect/ops/cards/batches body. */
-export type CardBatchInput = (
-  { mode: 'range'; start: number; count: number } | { mode: 'list'; serials: string[] }
-) & {
+/** POST /connect/ops/cards/batches body ("Generate cards"). */
+export interface CardBatchInput {
+  /** 1-500 */
+  count: number
   batch: string
   finish?: CardFinish | null
   notes?: string | null
-  /** Add the new serials and skip duplicates (else 422 `duplicate_serials`). */
-  skipDuplicates?: boolean
 }
 
-/** POST /connect/ops/cards/batches?dryRun=true: what would happen. */
-export interface CardBatchPreview {
-  /** New serials that would be added, in order. */
-  serials: string[]
-  first: string | null
-  last: string | null
-  /** Serials given more than once (list mode). */
-  duplicatesInInput: string[]
-  /** Serials already in the inventory. */
-  existing: string[]
-  /** Lines that aren't a KD-NFC-000000 serial (1-based line numbers). */
-  invalid: { line: number; value: string }[]
-}
-
-/** POST /connect/ops/cards/batches -> 201. */
+/** POST /connect/ops/cards/batches -> 201. `csv` is the only copy of the secrets. */
 export interface CardBatchResult {
   batch: string
   added: number
-  skipped: string[]
-  first: string | null
-  last: string | null
+  finish: CardFinish
+  filename: string
+  /** serial, finish, batch, tap_url, activation_code (UTF-8 with BOM). */
+  csv: string
+}
+
+/** POST /connect/ops/cards/{id}/secrets -> 200. Shown once. */
+export interface CardSecrets {
+  id: string
+  serial: string
+  tapUrl: string
+  activationCode: string
+  filename: string
+  csv: string
 }
 
 /** GET /connect/ops/accounts?q=&limit=8 as used by the card reassign picker. */

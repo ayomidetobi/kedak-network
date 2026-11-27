@@ -2895,8 +2895,8 @@ paths:
       tags:
         - Cards
       operationId: registerCard
-      summary: Register a card
-      description: Normalises the serial (KD-NFC-000000), looks it up in the shop production records, sets `finish` from the order line and claims it. 422 `invalid` (`/serial`), 409 `duplicate` (already yours), 409 `registered_elsewhere`, 404 `unknown_serial`.
+      summary: Claim a card (activation code or tap)
+      description: "Send exactly one proof of possession: `activationCode` (printed on the packaging; case, spaces and dashes ignored) or `tapToken` (from the card URL /c/{token}, after tapping it while signed in). Only unclaimed cards (no owner, not lost/deactivated) can be claimed; a success clears the single-use activation code either way. The serial is never accepted. Unknown, used and not-claimable values all give the same 422 `card_not_ready` (\"This code doesn't match a card ready to register.\" / pointer `/activationCode` or `/tapToken`). Failed attempts: 10 per hour per user and 30 per IP, then 429. Audit `card.claimed` (method tap|code)."
       x-required-feature: sharing.nfc-cards
       requestBody:
         required: true
@@ -2909,7 +2909,7 @@ paths:
           csrfToken: []
       responses:
         "201":
-          description: Registered.
+          description: Claimed.
           content:
             application/json:
               schema:
@@ -2918,12 +2918,44 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+  /connect/cards/activation:
+    post:
+      tags:
+        - Cards
+      operationId: checkCardActivation
+      summary: Can I add this tapped card?
+      description: "For the SPA page /c/{token} when the card isn't active and the visitor is signed in. `ready`: unclaimed, show \"Add this card to your account\". `yours`: already in this account. Anything else: 404 `card_not_ready` (no reason given; counts as a failed attempt). Never cached."
+      x-required-feature: sharing.nfc-cards
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CardActivationRequest"
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      responses:
+        "200":
+          description: Activation state.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CardActivation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
   /connect/cards/{id}:
     get:
       tags:
@@ -2996,7 +3028,7 @@ paths:
         - Cards
       operationId: removeCard
       summary: Remove a card
-      description: Unlinks it from the account; the serial can be registered again.
+      description: Unlinks it from the account; whoever holds the card can then claim it again by tapping it.
       x-required-feature: sharing.nfc-cards
       parameters:
         - name: id
@@ -3058,7 +3090,7 @@ paths:
           $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/ValidationFailed"
-  /c/{serial}:
+  /c/{token}:
     servers:
       - url: https://{host}
         description: Connect domain root (not under /api/v1).
@@ -3070,18 +3102,18 @@ paths:
         - Cards
       operationId: tapCard
       summary: NFC card tap redirect
-      description: "Each card is programmed once at production with this URL (NDEF), so reassigning never needs an NFC write. `active`: counts the tap (`taps`, `lastTapAt`, analytics event `source: nfc`; same IP within 10 s is ignored) and 302s to `https://{connect-domain}/@{slug}?src=nfc` (the assigned profile or the member's). `unassigned`: HTML \"card not set up yet\" page with a claim link. `lost`: \"reported lost\" page. `deactivated`: \"card inactive\" page. Unknown serial: 404 page. Suspended members' cards stop redirecting. No edge caching."
+      description: "Each chip is encoded once with this URL (NDEF). The token is 22 random base62 characters (~128 bits) made by the server; only an HMAC digest is stored, so the URL can't be recovered or guessed. Reassigning never needs an NFC write. Active card: counts the tap (`taps`, `lastTapAt`, analytics event `source: nfc`; same IP within 10 s is ignored) and 302s to `https://{connect-domain}/@{slug}?src=nfc` (the assigned profile or the member's). Every other case (unknown token, unclaimed, no profile, lost, deactivated, suspended member or owner) gets the SAME 200 HTML page \"This card isn't active yet\" with a \"Sign in to activate\" link (`/login?redirect=/c/{token}`), so strangers learn nothing about the card. A serial never resolves. 120 requests/min per IP. No edge caching. The Netlify site lets the SPA answer /c/{token} (same rules through `GET /connect/public/cards/{token}`). Future: NTAG 424 DNA SUN/SDM for per-tap cryptographic verification (dearer chips)."
       parameters:
-        - name: serial
+        - name: token
           in: path
           required: true
-          description: Card serial, e.g. KD-NFC-000000.
+          description: Tap token from the chip, 22 letters and digits.
           schema:
             type: string
       security: []
       responses:
         "200":
-          description: Status page for an unassigned, lost or deactivated card.
+          description: The generic "not active yet" page for every other card or token.
           content:
             text/html:
               schema:
@@ -3095,11 +3127,33 @@ paths:
                 format: uri
               description: https://{connect-domain}/@{slug}?src=nfc
         "404":
-          description: 'Unknown serial: HTML "card not found" page.'
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+  /connect/public/cards/{token}:
+    get:
+      tags:
+        - Cards
+      operationId: resolveCard
+      summary: Resolve a tapped card (SPA)
+      description: 'Same rules as /c/{token}, as JSON: `{kind: "profile", slug}` (tap counted) or `{kind: "unavailable"}` with no reason. 120/min per IP. Never cached.'
+      parameters:
+        - name: token
+          in: path
+          required: true
+          description: Tap token from the chip.
+          schema:
+            type: string
+      security: []
+      responses:
+        "200":
+          description: Where the card goes.
           content:
-            text/html:
+            application/json:
               schema:
-                type: string
+                $ref: "#/components/schemas/CardRedirect"
+        "404":
+          $ref: "#/components/responses/NotFound"
         "429":
           $ref: "#/components/responses/TooManyRequests"
   /connect/plans:
@@ -7373,7 +7427,7 @@ components:
           $ref: "#/components/schemas/Id"
         serial:
           type: string
-          description: Printed on the card, e.g. KD-NFC-000000.
+          description: Random support id printed on the card, e.g. KD-4F2A-9C7X (last character is a check). Not a secret, never a credential.
         label:
           type: string
           description: 1-40 chars.
@@ -7430,18 +7484,55 @@ components:
             $ref: "#/components/schemas/NfcCard"
     CardRegisterRequest:
       type: object
-      required:
-        - serial
       properties:
-        serial:
+        activationCode:
           type: string
-          description: Normalised to KD-NFC-000000.
+          description: Single-use code from the packaging, e.g. ABCD-EFGH-JKMN (case, spaces and dashes ignored). Send this or tapToken.
+        tapToken:
+          type: string
+          description: Token from the tapped card URL /c/{token}. Send this or activationCode.
         label:
           type: string
           minLength: 1
           maxLength: 40
         profileId:
           $ref: "#/components/schemas/Id"
+    CardActivationRequest:
+      type: object
+      required:
+        - tapToken
+      properties:
+        tapToken:
+          type: string
+          description: Token from the card URL /c/{token}.
+    CardActivation:
+      type: object
+      required:
+        - state
+        - serial
+      properties:
+        state:
+          type: string
+          description: ready (unclaimed) | yours (already in this account)
+        serial:
+          type: string
+        finish:
+          type: string
+          description: ready only.
+        cardId:
+          type: string
+          description: yours only.
+    CardRedirect:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+          description: profile | unavailable (no reason is ever given)
+        slug:
+          type: string
+          description: profile only.
     CardUpdateRequest:
       type: object
       description: Any subset. Assigning a profile/member to an unassigned card makes it active; clearing both makes it unassigned.

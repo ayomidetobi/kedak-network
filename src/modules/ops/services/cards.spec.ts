@@ -11,19 +11,16 @@ import { del, download, get, post } from '../../../services/http'
 import { ServiceError } from '../../../services/errors'
 import type { OpsCardDetail } from '../types'
 import {
-  addCardBatch,
   cardPermissions,
   changeCardStatus,
   deleteCard,
   exportCardsCsv,
   findCards,
-  formatSerial,
+  generateCards,
   getCardSummary,
   getOpsCard,
-  parseSerialList,
-  previewCardBatch,
-  rangeSerials,
   reassignCard,
+  regenerateCardSecrets,
   releaseCard,
   searchCardAccounts,
 } from './cards'
@@ -33,27 +30,13 @@ const mockedPost = vi.mocked(post)
 const mockedDel = vi.mocked(del)
 const mockedDownload = vi.mocked(download)
 
-const detail = { id: 'card_1', serial: 'KD-NFC-000001' } as OpsCardDetail
+const detail = { id: 'card_1', serial: 'KD-4F2A-9C7X' } as OpsCardDetail
 
 beforeEach(() => {
   vi.resetAllMocks()
 })
 
 describe('pure helpers', () => {
-  it('formats serials and ranges', () => {
-    expect(formatSerial(4812)).toBe('KD-NFC-004812')
-    expect(rangeSerials(9, 3)).toEqual(['KD-NFC-000009', 'KD-NFC-000010', 'KD-NFC-000011'])
-  })
-
-  it('parses pasted lists and CSVs', () => {
-    const text = '﻿serial\r\nkdnfc004812,Black\n\n"KD-NFC-004813"\nBAD'
-    expect(parseSerialList(text)).toEqual([
-      { line: 2, value: 'KD-NFC-004812' },
-      { line: 4, value: 'KD-NFC-004813' },
-      { line: 5, value: 'BAD' },
-    ])
-  })
-
   it('mirrors the API permission rules', () => {
     const stock = {
       status: 'unclaimed',
@@ -64,13 +47,22 @@ describe('pure helpers', () => {
     } as const
     expect(cardPermissions(stock, 'admin').delete).toBe(true)
     expect(cardPermissions(stock, 'ops').delete).toBe(false)
-    expect(cardPermissions(stock, 'production')).toMatchObject({ markLost: true, reassign: false })
+    expect(cardPermissions(stock, 'production')).toMatchObject({
+      markLost: true,
+      reassign: false,
+      regenerateSecrets: true,
+    })
+    expect(cardPermissions({ ...stock, status: 'lost' }, 'ops').regenerateSecrets).toBe(false)
     const owned = {
       ...stock,
       status: 'active',
       owner: { id: 'usr_1', name: 'A', email: 'a@x' },
     } as const
-    expect(cardPermissions(owned, 'production')).toMatchObject({ markLost: false, release: false })
+    expect(cardPermissions(owned, 'production')).toMatchObject({
+      markLost: false,
+      release: false,
+      regenerateSecrets: false,
+    })
     expect(cardPermissions(owned, 'ops')).toMatchObject({ release: true, viewOwner: true })
   })
 })
@@ -95,7 +87,7 @@ describe('reads', () => {
   })
 
   it('exports the CSV with a BOM and a dated filename', async () => {
-    mockedDownload.mockResolvedValue(new Blob(['serial,status\r\nKD-NFC-000001,unclaimed\r\n']))
+    mockedDownload.mockResolvedValue(new Blob(['serial,status\r\nKD-4F2A-9C7X,unclaimed\r\n']))
     const result = await exportCardsCsv({ status: 'unclaimed', sort: 'serial' })
     expect(mockedDownload).toHaveBeenCalledWith('/connect/ops/cards/export.csv', {
       status: 'unclaimed',
@@ -103,49 +95,34 @@ describe('reads', () => {
     })
     expect(result.filename).toMatch(/^kedak-cards-\d{4}-\d{2}-\d{2}\.csv$/)
     expect(result.csv.charCodeAt(0)).toBe(0xfeff)
-    expect(result.csv).toContain('KD-NFC-000001,unclaimed')
+    expect(result.csv).toContain('KD-4F2A-9C7X,unclaimed')
   })
 })
 
-describe('batches', () => {
-  it('previews with dryRun and adds a range', async () => {
+describe('generate cards', () => {
+  it('posts the count and batch details only', async () => {
     mockedPost.mockResolvedValue({})
-    await previewCardBatch({ mode: 'list', serials: ['kdnfc000001'], batch: ' Nov ' })
-    expect(mockedPost).toHaveBeenLastCalledWith(
-      '/connect/ops/cards/batches',
-      { mode: 'list', serials: ['kdnfc000001'], batch: 'Nov' },
-      { params: { dryRun: true } },
-    )
-    await addCardBatch({
-      mode: 'range',
-      start: 4980,
-      count: 50,
-      batch: 'Nov',
-      finish: 'Gold',
-      notes: ' Press ',
-      skipDuplicates: true,
-    })
+    await generateCards({ count: 50, batch: ' Nov ', finish: 'Gold', notes: ' Press ' })
     expect(mockedPost).toHaveBeenLastCalledWith('/connect/ops/cards/batches', {
-      mode: 'range',
-      start: 4980,
       count: 50,
       batch: 'Nov',
       finish: 'Gold',
       notes: 'Press',
-      skipDuplicates: true,
+    })
+  })
+
+  it('regenerates secrets for one card', async () => {
+    mockedPost.mockResolvedValue({})
+    await regenerateCardSecrets('card_1', ' Lost file ')
+    expect(mockedPost).toHaveBeenLastCalledWith('/connect/ops/cards/card_1/secrets', {
+      reason: 'Lost file',
     })
   })
 
   it('passes API errors through', async () => {
-    mockedPost.mockRejectedValue(
-      new ServiceError('2 serials are already in the inventory', 'duplicate_serials', {
-        serials: 'KD-NFC-000001',
-      }),
-    )
-    await expect(
-      addCardBatch({ mode: 'range', start: 1, count: 2, batch: 'B' }),
-    ).rejects.toMatchObject({
-      code: 'duplicate_serials',
+    mockedPost.mockRejectedValue(new ServiceError('Check the batch details.', 'invalid', {}))
+    await expect(generateCards({ count: 0, batch: 'B' })).rejects.toMatchObject({
+      code: 'invalid',
     })
   })
 })

@@ -2,12 +2,13 @@
  * Kedak smart (NFC) cards: which card opens which profile, and for teams which member holds it.
  *
  * API (docs/networking-api-requirements.md#nfc-cards): GET /connect/cards, GET /connect/cards/{id},
- * POST /connect/cards (register by serial), PATCH /connect/cards/{id} (label, profileId, memberId),
- * POST /connect/cards/{id}/status (lose / deactivate / reactivate), DELETE /connect/cards/{id}.
- * Taps: the card's fixed URL /c/{serial} is answered by the API (302 to the profile); the SPA
- * fallback page uses GET /connect/public/cards/{serial} (same rules, JSON).
- * Serials are encoded once at production (cards are programmed with their fixed /c/{serial}
- * URL, so reassigning a card only changes where its URL redirects; no NFC write).
+ * POST /connect/cards (claim with the activation code or a tapped card's token),
+ * POST /connect/cards/activation (can I add this tapped card?), PATCH /connect/cards/{id} (label,
+ * profileId, memberId), POST /connect/cards/{id}/status (lose / deactivate / reactivate),
+ * DELETE /connect/cards/{id}.
+ * Taps: each chip holds an unguessable URL /c/{token}. The SPA page /c/:token asks
+ * GET /connect/public/cards/{token} (profile slug, or "unavailable" with no reason given).
+ * The serial (KD-XXXX-XXXX) is only a support id: it never claims or opens a card.
  *
  * Core functions are used by the sharing module (my cards) and the team module (team cards).
  */
@@ -15,22 +16,33 @@ import type { CardStatus, NfcCard } from '../types/network'
 import { ServiceError } from './errors'
 import { del, get, patch, post } from './http'
 
-const SERIAL_RULE = /^KD-NFC-\d{6}$/
 export const MAX_CARD_LABEL = 40
-const FINISHES: NfcCard['finish'][] = ['Black', 'Silver', 'Gold', 'Signature']
+/** Activation codes use this alphabet (no 0/O, 1/I/L look-alikes), 12 characters. */
+const CODE_RULE = /^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{12}$/
+/** The token in a card URL /c/{token}: 22 letters and digits. */
+const TOKEN_RULE = /^[0-9A-Za-z]{22}$/
 
-/** Serial as the user typed it, tidied: trimmed, upper case, "kdnfc048213" → "KD-NFC-048213". */
-export function normaliseSerial(value: string): string {
-  const compact = value.trim().toUpperCase().replace(/[\s-]/g, '')
-  const match = /^KDNFC(\d{6})$/.exec(compact)
-  return match ? `KD-NFC-${match[1]}` : value.trim().toUpperCase()
+/** What the customer typed, tidied for display: "abcd efgh jkmn" → "ABCD-EFGH-JKMN". */
+export function formatActivationCode(value: string): string {
+  const compact = value.toUpperCase().replace(/[\s\-_.]/g, '')
+  if (compact.length !== 12) return value.trim().toUpperCase()
+  return `${compact.slice(0, 4)}-${compact.slice(4, 8)}-${compact.slice(8)}`
 }
 
-/** Empty string when the serial is valid, otherwise the field message. */
-export function validateSerial(value: string): string {
-  if (!value.trim()) return 'Enter the serial printed on the back of the card.'
-  if (!SERIAL_RULE.test(normaliseSerial(value))) return 'Use the format KD-NFC-000000.'
+/**
+ * Empty string when the code could be valid, otherwise the field message. Only the shape is
+ * checked here; whether it matches a card is the server's answer (one generic error).
+ */
+export function validateActivationCode(value: string): string {
+  if (!value.trim()) return 'Enter the activation code from your card’s packaging.'
+  const compact = value.toUpperCase().replace(/[\s\-_.]/g, '')
+  if (!CODE_RULE.test(compact)) return 'The code has 12 letters and numbers, like ABCD-EFGH-JKMN.'
   return ''
+}
+
+/** True when the route param looks like a card token (anything else can't be a card). */
+export function isTapToken(value: string): boolean {
+  return TOKEN_RULE.test(value)
 }
 
 export function validateCardLabel(value: string): string {
@@ -38,15 +50,6 @@ export function validateCardLabel(value: string): string {
     return `Keep the name under ${MAX_CARD_LABEL} characters.`
   }
   return ''
-}
-
-/**
- * Display guess only (e.g. a preview before registering). The real finish comes from the
- * production record the API looks the serial up in.
- */
-export function finishForSerial(serial: string): NfcCard['finish'] {
-  const digits = Number(serial.replace(/\D/g, '')) || 0
-  return FINISHES[digits % FINISHES.length]!
 }
 
 interface CardPage {
@@ -73,29 +76,47 @@ export function getCard(id: string): Promise<NfcCard> {
   return get<NfcCard>(`/connect/cards/${encodeURIComponent(id)}`)
 }
 
-/** Register a card from the serial printed on it (e.g. KD-NFC-048213). */
-export async function registerCard(input: {
-  serial: string
-  label: string
-  profileId: string | null
-}): Promise<NfcCard> {
-  const serial = normaliseSerial(input.serial)
-  const serialProblem = validateSerial(serial)
-  if (serialProblem) {
-    throw new ServiceError(
-      'Enter the serial printed on the back of the card, like KD-NFC-048213.',
-      'invalid',
-      { serial: serialProblem },
-    )
+/**
+ * Add a card to the account: with the activation code printed on its packaging (any case, with
+ * or without dashes/spaces), or with the token of a card the person just tapped.
+ * A wrong, used or unknown value gets one generic 422 (`card_not_ready`); 429 after too many.
+ */
+export async function registerCard(
+  input: ({ activationCode: string } | { tapToken: string }) & {
+    label: string
+    profileId: string | null
+  },
+): Promise<NfcCard> {
+  const credential: Record<string, string> = {}
+  if ('activationCode' in input) {
+    const problem = validateActivationCode(input.activationCode)
+    if (problem) {
+      throw new ServiceError(problem, 'invalid', { activationCode: problem })
+    }
+    credential.activationCode = input.activationCode.trim()
+  } else {
+    credential.tapToken = input.tapToken
   }
   const labelProblem = validateCardLabel(input.label)
   if (labelProblem) throw new ServiceError(labelProblem, 'invalid', { label: labelProblem })
   const label = input.label.trim()
   return post<NfcCard>('/connect/cards', {
-    serial,
+    ...credential,
     ...(label ? { label } : {}),
     ...(input.profileId ? { profileId: input.profileId } : {}),
   })
+}
+
+export type CardActivation =
+  | { state: 'ready'; serial: string; finish: NfcCard['finish'] }
+  | { state: 'yours'; serial: string; cardId: string }
+
+/**
+ * Signed in, after tapping a card that isn't active: can it be added to this account?
+ * 404 `card_not_ready` (NotFoundError) for anything else, without saying why.
+ */
+export function checkCardActivation(tapToken: string): Promise<CardActivation> {
+  return post<CardActivation>('/connect/cards/activation', { tapToken })
 }
 
 const ACTION_FOR_STATUS: Record<CardStatus, CardAction> = {
@@ -168,23 +189,15 @@ export function setCardStatus(id: string, action: CardAction): Promise<NfcCard> 
   return post<NfcCard>(`/connect/cards/${encodeURIComponent(id)}/status`, { action })
 }
 
-/** The fixed URL programmed on the card; the redirect service sends it to the chosen profile. */
-export function cardUrl(serial: string, origin = window.location.origin): string {
-  return `${origin}/c/${serial}`
-}
+// --- Public: the card's URL (/c/{token}) ------------------------------------------------
 
-// --- Public: the card's fixed URL (/c/{serial}) ------------------------------------------
-
-export type CardRedirect =
-  | { kind: 'profile'; slug: string }
-  | { kind: 'unavailable'; reason: 'unknown' | 'unassigned' | 'lost' | 'deactivated' }
+/** "unavailable" never says why (unknown, not activated, lost and switched off look the same). */
+export type CardRedirect = { kind: 'profile'; slug: string } | { kind: 'unavailable' }
 
 /**
  * Where a tapped card goes (no session needed). The API counts the tap and returns the assigned
- * profile's slug, or why the card can't open anything.
+ * profile's slug, or "unavailable".
  */
-export function resolveCard(rawSerial: string): Promise<CardRedirect> {
-  return get<CardRedirect>(
-    `/connect/public/cards/${encodeURIComponent(normaliseSerial(rawSerial))}`,
-  )
+export function resolveCard(token: string): Promise<CardRedirect> {
+  return get<CardRedirect>(`/connect/public/cards/${encodeURIComponent(token)}`)
 }

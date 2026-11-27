@@ -1302,130 +1302,14 @@ button.ops-row.ops-audit-open:hover {
   color: var(--kedak-text);
 }
 
-/* Add cards dialog */
-.ops-batch-tabs {
-  margin: 0;
-}
-
-.ops-batch-range {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.ops-batch-range .ops-batch-span {
-  grid-column: 1 / -1;
-  margin: 0;
-}
-
-.ops-batch-list {
-  display: grid;
-  gap: 10px;
-}
-
-.ops-batch-file {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-
-.ops-batch-file small {
-  color: var(--kedak-secondary);
-  font-size: 12px;
-}
-
-.ops-batch-upload.kedak-outline-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  width: auto;
-  min-height: 38px;
-  margin: 0;
-  padding: 0 14px;
-  border: 1px solid var(--kedak-border);
-  border-radius: 10px;
-  color: var(--kedak-text);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.ops-batch-upload.kedak-outline-action:hover {
-  border-color: var(--kedak-copper-panel-border);
-}
-
-.ops-batch-upload.kedak-outline-action:focus-within {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.ops-batch-check {
-  display: grid;
-  gap: 10px;
-}
-
-.ops-batch-check:empty {
-  display: none;
-}
-
-.ops-batch-check .settings-note {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-}
-
-.ops-batch-counts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.ops-batch-counts li {
-  padding: 4px 10px;
-  border: 1px solid var(--kedak-border);
-  border-radius: 999px;
-  color: var(--kedak-secondary);
-  font-size: 12px;
-}
-
-.ops-batch-counts strong {
-  color: var(--kedak-text);
-  font-variant-numeric: tabular-nums;
-}
-
-.ops-batch-counts li.is-warn {
-  border-color: var(--kedak-status-pending-border);
-  background: var(--kedak-status-pending-background);
-  color: var(--kedak-status-pending-text);
-}
-
-.ops-batch-counts li.is-danger {
-  border-color: var(--kedak-danger-soft-border);
-  background: var(--kedak-danger-soft-background);
-  color: var(--kedak-danger-soft-text);
-}
-
-.ops-batch-counts li.is-warn strong,
-.ops-batch-counts li.is-danger strong {
-  color: inherit;
-}
-
-.ops-batch-skip small {
-  overflow-wrap: anywhere;
-}
-
+/* Generate cards dialog */
 .ops-batch-result {
   display: grid;
   justify-items: start;
   gap: 12px;
 }
 
-.ops-batch-result p {
+.ops-batch-result > p:not(.settings-note) {
   display: grid;
   gap: 4px;
   margin: 0;
@@ -1436,10 +1320,37 @@ button.ops-row.ops-audit-open:hover {
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 479px) {
-  .ops-batch-range {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.ops-batch-result .ops-batch-warning {
+  margin: 0;
+}
+
+/* One-time card secrets (regenerate) */
+.ops-card-secret-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ops-card-secrets {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.ops-card-secrets div {
+  display: grid;
+  gap: 2px;
+}
+
+.ops-card-secrets dt {
+  color: var(--kedak-secondary);
+  font-size: 12px;
+}
+
+.ops-card-secrets dd {
+  margin: 0;
+  font-family: var(--kedak-mono, ui-monospace, monospace);
+  overflow-wrap: anywhere;
 }
 
 /* Reassign picker */

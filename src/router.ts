@@ -134,12 +134,12 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'Profile' },
   },
   { path: '/p/:slug', redirect: (to) => `/@${String(to.params.slug)}` },
-  // Fixed URL programmed on each Kedak card: redirects to the profile chosen for it.
+  // Private URL on each Kedak card's chip (/c/{token}): opens its profile, or activates it.
   {
-    path: '/c/:serial',
+    path: '/c/:token',
     name: 'card-redirect',
     component: () => import('./views/CardRedirectView.vue'),
-    meta: { title: 'Opening profile' },
+    meta: { title: 'Kedak card' },
   },
   {
     // Team invitation link (emailed by the API): public so signed-out invitees see who invited them.

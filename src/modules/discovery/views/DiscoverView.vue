@@ -9,6 +9,7 @@ import PageHeader from '../../../components/PageHeader.vue'
 import TextLink from '../../../components/TextLink.vue'
 import SkeletonRows from '../../../components/skeletons/SkeletonRows.vue'
 import SkeletonText from '../../../components/skeletons/SkeletonText.vue'
+import { useDemoMode } from '../../../composables/useDemoMode'
 import {
   useDirectoryFacets,
   useDirectorySearch,
@@ -26,11 +27,13 @@ import PersonCard from '../components/PersonCard.vue'
 /**
  * People discovery: search Kedak members who chose to be discoverable. Query and filters live
  * in the URL (?q=&industry=&location=&company=), so results can be shared and the back button
- * works.
+ * works. A read-only demo only lists the demo workspace's own people (the API decides), which
+ * may be nobody: the empty state then explains what a real account shows.
  */
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
+const { isDemo } = useDemoMode()
 
 const FILTER_KEYS = ['q', 'industry', 'location', 'company'] as const
 type FilterKey = (typeof FILTER_KEYS)[number]
@@ -298,6 +301,15 @@ const contactsRoute = computed(() => (router.hasRoute('contacts') ? { name: 'con
           :saving="isSaving(person)"
           @save="save"
         />
+      </div>
+      <div v-else-if="!loadError && isDemo && !hasFilters" class="info-card ops-panel">
+        <EmptyState
+          icon="pi pi-users"
+          title="No one to discover in the demo"
+          text="In your own account, people who choose to be found appear here."
+        >
+          <TextLink v-if="contactsRoute" :to="contactsRoute">Go to contacts</TextLink>
+        </EmptyState>
       </div>
       <div v-else-if="!loadError" class="info-card ops-panel">
         <EmptyState

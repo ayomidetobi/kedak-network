@@ -1,6 +1,6 @@
 import type { HelpArticle } from '../types'
 
-const UPDATED = '2026-11-24'
+const UPDATED = '2026-11-27'
 
 export const smartCards: HelpArticle[] = [
   {
@@ -12,7 +12,7 @@ export const smartCards: HelpArticle[] = [
     body: [
       {
         type: 'p',
-        text: 'A Kedak metal card carries a link that never changes, in the form `/c/` followed by the card’s serial number. When someone taps it, Kedak Connect counts the tap and sends them to the profile you chose for that card.',
+        text: 'A Kedak metal card carries a private link that never changes. It is long and random, so nobody can guess another card’s link. When someone taps it, Kedak Connect counts the tap and sends them to the profile you chose for that card.',
       },
       { type: 'h', text: 'Why it works this way' },
       {
@@ -35,21 +35,20 @@ export const smartCards: HelpArticle[] = [
   {
     slug: 'register-a-card',
     title: 'Register a new card',
-    summary: 'Add the serial number from the back of your card.',
+    summary: 'Tap the card with your phone, or enter its activation code.',
     updated: UPDATED,
     body: [
       {
         type: 'steps',
         items: [
-          'Open **Smart cards**.',
-          'In **Register a card**, enter the serial printed on the back, which looks like `KD-NFC-000000`.',
-          'Choose the profile the card should open.',
-          'Register the card. It appears in **My cards**, marked Active.',
+          'The quickest way: sign in to Kedak Connect on your phone, then tap the card. Choose the profile it should open and select **Activate card**.',
+          'Or open **Smart cards** and, in **Register a card**, enter the activation code from the card’s packaging, which looks like `ABCD-EFGH-JKMN`. Dashes, spaces and capitals don’t matter.',
+          'Choose the profile the card should open and register it. It appears in **My cards**, marked Active.',
         ],
       },
       {
         type: 'note',
-        text: 'Your card’s serial is already tied to its link. Registering links it to your account, so you can pick its profile and see its taps.',
+        text: 'The activation code works once. The serial on the card (like `KD-4F2A-9C7X`) is only for Kedak support and can’t be used to register a card.',
       },
       { type: 'go', to: 'nfc-cards', label: 'Go to Smart cards' },
       {

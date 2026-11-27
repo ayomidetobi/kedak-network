@@ -40,6 +40,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'account.feature_override_remove': 'Removed feature override',
   'subscription.comp_end': 'Ended comped plan',
   'card.batch_add': 'Added card batch',
+  'card.claimed': 'Card claimed by customer',
+  'card.secrets_regenerated': 'Regenerated card link and activation code',
   'card.assign': 'Assigned card',
   'card.unassign': 'Unassigned card',
   'card.mark_lost': 'Marked card lost',

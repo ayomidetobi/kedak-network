@@ -9,6 +9,7 @@ import PageHeader from '../../../components/PageHeader.vue'
 import TextLink from '../../../components/TextLink.vue'
 import SkeletonText from '../../../components/skeletons/SkeletonText.vue'
 import { errorMessage, NotFoundError } from '../../../services/errors'
+import { downloadFile } from '../../../utils/clipboard'
 import {
   confirmAction,
   formatDate,
@@ -27,14 +28,17 @@ import {
   useDeleteCard,
   useOpsCard,
   useReassignCard,
+  useRegenerateCardSecrets,
   useReleaseCard,
 } from '../queries/cards'
-import type { CardStatusAction } from '../types'
+import { withBom } from '../services/cards'
+import type { CardSecrets, CardStatusAction } from '../types'
 
 /**
- * One NFC card (/ops/cards/:id): facts, owner and profile, taps, the fixed card URL, status
- * history, and the actions the role may take (permissions from the API): status changes,
- * release, reassign, delete.
+ * One NFC card (/ops/cards/:id): facts, owner and profile, taps, status history, and the
+ * actions the role may take (permissions from the API): status changes, release, reassign,
+ * delete, and "Regenerate link and code" for unclaimed stock. The tap URL and activation code
+ * are never readable after generation; a regenerate shows the new ones once, on this page only.
  */
 const route = useRoute()
 const router = useRouter()
@@ -122,6 +126,26 @@ async function confirmDelete() {
   }
 }
 
+const regenerating = ref(false)
+const regenerate = useRegenerateCardSecrets()
+/** The new secrets, shown once (kept in memory only while this page is open). */
+const secrets = ref<CardSecrets | null>(null)
+async function confirmRegenerate(reason: string) {
+  if (!card.value) return
+  try {
+    secrets.value = await regenerate.mutateAsync({ id: card.value.id, reason })
+    regenerating.value = false
+    done('New link and activation code ready')
+  } catch {
+    // shown in the dialog
+  }
+}
+function downloadSecrets() {
+  if (secrets.value) {
+    downloadFile(secrets.value.filename, withBom(secrets.value.csv), 'text/csv;charset=utf-8')
+  }
+}
+
 const hasStatusActions = computed(
   () => can.value && (can.value.markLost || can.value.deactivate || can.value.reactivate),
 )
@@ -206,15 +230,59 @@ const hasOwnerActions = computed(() => can.value && (can.value.release || can.va
               </dd>
             </div>
           </dl>
-          <div class="ops-card-url">
-            <span>
-              <small>Card URL (programmed on the chip)</small>
-              <code>
-                <SkeletonText v-if="loading" width="14rem" />
-                <template v-else>{{ card?.url }}</template>
-              </code>
-            </span>
-            <CopyButton v-if="card" :text="card.url" label="Copy URL" compact />
+          <dl class="ops-facts">
+            <div>
+              <dt>Activation code</dt>
+              <dd>
+                <SkeletonText v-if="loading" width="9rem" />
+                <template v-else-if="card?.activationPending">Not used yet</template>
+                <template v-else-if="card?.owner">Card claimed</template>
+                <template v-else>None (claim by tap only)</template>
+              </dd>
+            </div>
+          </dl>
+          <p class="settings-note">
+            <i class="pi pi-lock" aria-hidden="true"></i>
+            <span
+              >The tap URL on the chip and the activation code were shown once, in the factory file.
+              Kedak keeps only scrambled versions.</span
+            >
+          </p>
+        </section>
+
+        <section
+          v-if="secrets && card && secrets.id === card.id"
+          class="info-card ops-panel"
+          aria-labelledby="ops-card-secrets"
+          role="status"
+        >
+          <div class="ops-panel-head">
+            <h2 id="ops-card-secrets">New link and activation code</h2>
+          </div>
+          <dl class="ops-card-secrets">
+            <div>
+              <dt>Tap URL (encode on the chip)</dt>
+              <dd>{{ secrets.tapUrl }}</dd>
+            </div>
+            <div>
+              <dt>Activation code (print on the packaging)</dt>
+              <dd>{{ secrets.activationCode }}</dd>
+            </div>
+          </dl>
+          <p class="settings-note">
+            <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+            <span>Shown only now. The old link and code no longer work.</span>
+          </p>
+          <div class="ops-card-secret-actions">
+            <CopyButton :text="secrets.tapUrl" label="Copy URL" compact />
+            <CopyButton :text="secrets.activationCode" label="Copy code" compact />
+            <ActionButton
+              kind="save"
+              icon="pi pi-download"
+              label="Download CSV"
+              compact
+              @click="downloadSecrets"
+            />
           </div>
         </section>
 
@@ -361,6 +429,15 @@ const hasOwnerActions = computed(() => can.value && (can.value.release || can.va
                 @click="(release.reset(), (releasing = true))"
               />
             </div>
+            <div v-if="can.regenerateSecrets" class="ops-card-action-list">
+              <ActionButton
+                kind="edit"
+                icon="pi pi-refresh"
+                label="Regenerate link and code"
+                full
+                @click="(regenerate.reset(), (regenerating = true))"
+              />
+            </div>
             <div v-if="can.delete" class="ops-card-action-list">
               <ActionButton
                 kind="delete"
@@ -378,7 +455,9 @@ const hasOwnerActions = computed(() => can.value && (can.value.release || can.va
               Ops.
             </p>
             <p
-              v-else-if="!hasStatusActions && !hasOwnerActions && !can.delete"
+              v-else-if="
+                !hasStatusActions && !hasOwnerActions && !can.delete && !can.regenerateSecrets
+              "
               class="settings-note"
             >
               No actions available for this card.
@@ -404,6 +483,19 @@ const hasOwnerActions = computed(() => can.value && (can.value.release || can.va
           (it stays {{ card.status }})</template
         >.
       </ReasonDialog>
+      <ReasonDialog
+        v-model:visible="regenerating"
+        :title="`New link and code for ${card.serial}?`"
+        action-label="Regenerate"
+        action-icon="pi pi-refresh"
+        :required="false"
+        :loading="regenerate.isPending.value"
+        :error="regenerate.error.value"
+        @confirm="confirmRegenerate"
+      >
+        The current tap URL and activation code stop working. Encode the chip again with the new URL
+        and print the new code. Use this when the factory file is lost or a chip is damaged.
+      </ReasonDialog>
       <CardReassignDialog
         v-model:visible="reassigning"
         :card="card"
@@ -420,8 +512,7 @@ const hasOwnerActions = computed(() => can.value && (can.value.release || can.va
         :error="remove.error.value ? errorMessage(remove.error.value) : ''"
         @confirm="confirmDelete"
       >
-        This removes {{ card.serial }} from the inventory. It can’t be undone; the serial can be
-        added again in a new batch.
+        This removes {{ card.serial }} from the inventory. It can’t be undone.
       </ConfirmTyped>
     </template>
   </main>

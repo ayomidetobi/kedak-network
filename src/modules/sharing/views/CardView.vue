@@ -5,7 +5,6 @@ import FloatLabel from 'primevue/floatlabel'
 import InputText from 'primevue/inputtext'
 import { useToast } from 'primevue/usetoast'
 import ActionButton from '../../../components/ActionButton.vue'
-import CopyButton from '../../../components/CopyButton.vue'
 import NoticePanel from '../../../components/NoticePanel.vue'
 import PageHeader from '../../../components/PageHeader.vue'
 import StatTile from '../../../components/StatTile.vue'
@@ -14,7 +13,6 @@ import SkeletonText from '../../../components/skeletons/SkeletonText.vue'
 import { useCard, useRemoveCard, useSetCardStatus, useUpdateCard } from '../../../queries/sharing'
 import {
   cardActions,
-  cardUrl,
   MAX_CARD_LABEL,
   validateCardLabel,
   type CardAction,
@@ -142,7 +140,6 @@ async function removeCard() {
   }
 }
 
-const fixedUrl = computed(() => (card.value ? cardUrl(card.value.serial) : ''))
 const notFound = computed(() => query.error.value instanceof NotFoundError)
 </script>
 
@@ -290,21 +287,12 @@ const notFound = computed(() => query.error.value instanceof NotFoundError)
               </div>
             </template>
 
-            <div class="sharing-fixed-url">
-              <span class="people-label">Link on the card</span>
-              <code
-                ><SkeletonText v-if="loading" width="14rem" /><template v-else>{{
-                  fixedUrl
-                }}</template></code
-              >
-              <CopyButton v-if="card" :text="fixedUrl" label="Copy" compact />
-            </div>
             <p class="settings-note">
               <i class="pi pi-lock" aria-hidden="true"></i>
               <span>
-                This link is written on the card at production and never changes. It redirects to
-                the profile chosen here (with <code>?src=nfc</code>), so switching profiles needs no
-                reprogramming.
+                The card holds a private Kedak link that never changes. A tap opens the profile
+                chosen here, so switching profiles needs no reprogramming. The serial
+                {{ card?.serial ?? '' }} is for Kedak support only.
               </span>
             </p>
           </section>
