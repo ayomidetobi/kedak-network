@@ -6,6 +6,8 @@
   "name": "kedak-network",
   "main": "worker/index.js",
   "compatibility_date": "2026-11-01",
+  // Built by `wrangler deploy` itself, so the deploy works without a dashboard build command.
+  "build": { "command": "npm run build" },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
