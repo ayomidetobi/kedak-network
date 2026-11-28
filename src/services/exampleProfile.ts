@@ -1,5 +1,5 @@
 /**
- * The built-in example shown at /@example (landing page "See an example"). Static content in
+ * The built-in example shown at /@example (the landing hero art and the 404 page's "See an example profile"). Static content in
  * the frontend: not stored on the API, never counted in analytics.
  */
 import type { Profile } from '../types/network'

@@ -16,6 +16,7 @@ import SectionHeading from '../marketing/components/SectionHeading.vue'
 import { FEATURED_INTEGRATIONS, LOGO_STRIP } from '../marketing/integrations'
 import AnalyticsMock from '../marketing/mocks/AnalyticsMock.vue'
 import LeadsMock from '../marketing/mocks/LeadsMock.vue'
+import PaperCardMock from '../marketing/mocks/PaperCardMock.vue'
 import ProfileEditorMock from '../marketing/mocks/ProfileEditorMock.vue'
 import ShareMock from '../marketing/mocks/ShareMock.vue'
 import StepVisual from '../marketing/mocks/StepVisual.vue'
@@ -42,6 +43,30 @@ const steps = [
     title: 'Follow up',
     text: 'Everyone you meet lands in your contacts with the date, a tag and your notes, ready when you are.',
   },
+]
+
+const paperOptions = [
+  {
+    icon: 'pi pi-palette',
+    title: 'Start from our designs',
+    text: 'Pick one of our ready-made templates. Your name, role, contact details and QR code fill in from your profile, and you can change the colours and layout.',
+  },
+  {
+    icon: 'pi pi-upload',
+    title: 'Bring your own design',
+    text: 'Already have a card you love? Upload your artwork for the front, the back or both, and add your QR code where it fits.',
+  },
+  {
+    icon: 'pi pi-print',
+    title: 'Print it wherever you like',
+    text: 'We don’t print. Download a print-ready PDF with bleed and crop marks, or 600 dpi images, in EU or US size, and use any printer you trust.',
+  },
+]
+
+const paperPoints = [
+  'A scan opens your profile, no app needed',
+  'People who scan can leave their details, and they land in your contacts',
+  'Scans show up in your analytics, so you can see what your cards bring in',
 ]
 
 const features = [
@@ -73,9 +98,9 @@ const features = [
     id: 'sharing',
     eyebrow: 'SHARING',
     title: 'Share it everywhere you meet people.',
-    text: 'Tap your metal card in person, show a QR code on a slide, add your profile to your wallet or link it from every email and video call.',
+    text: 'Tap your metal card in person, hand over a paper card with your QR code, show it on a slide, add your profile to your wallet or link it from every email and video call.',
     points: [
-      'NFC card and a print-ready QR code',
+      'NFC card, paper card designer and QR code',
       'Apple and Google Wallet passes',
       'Email signature and virtual backgrounds',
     ],
@@ -149,7 +174,12 @@ const faq: FaqItem[] = [
   {
     question: 'Do I need a Kedak card to use Kedak Connect?',
     answer:
-      'No. You can share your profile by QR code, link, email signature or wallet pass. The metal card makes in-person sharing quicker and more memorable.',
+      'No. You can share your profile with a paper business card, a QR code, a link, your email signature or a wallet pass. The metal card makes in-person sharing quicker and more memorable.',
+  },
+  {
+    question: 'Do you print paper business cards?',
+    answer:
+      'No. On Pro and Team you design your card in the workspace, from our templates or with your own artwork, and download a print-ready PDF for any printer. Every card carries your QR code, so the people you meet can open your profile and share their details.',
   },
   {
     question: 'How does billing work for teams?',
@@ -170,7 +200,7 @@ const faq: FaqItem[] = [
       <div class="mk-hero-copy">
         <p class="mk-kicker">
           <span class="mk-kicker-dot" aria-hidden="true"></span>
-          Digital profiles for the Kedak metal card
+          Digital profiles for metal and paper business cards
         </p>
         <h1 id="hero-title" class="mk-hero-title">Every introduction, unforgettable.</h1>
         <p class="mk-hero-intro">
@@ -184,8 +214,8 @@ const faq: FaqItem[] = [
             class="kedak-action mk-cta-button"
             :label="auth.isSignedIn ? 'Open your workspace' : 'Create your free profile'"
           />
-          <TextLink :to="{ name: 'public-profile', params: { slug: 'example' } }">
-            See an example profile
+          <TextLink :to="{ name: 'demo-request', query: { from: 'landing' } }">
+            Request a demo
           </TextLink>
         </div>
         <ul class="mk-trust" aria-label="Good to know">
@@ -233,6 +263,43 @@ const faq: FaqItem[] = [
           <p>{{ step.text }}</p>
         </li>
       </ol>
+    </section>
+
+    <section id="paper-cards" class="mk-section mk-paper-section" aria-labelledby="paper-title">
+      <div class="mk-paper-copy">
+        <SectionHeading
+          id="paper-title"
+          eyebrow="PAPER BUSINESS CARDS"
+          title="Still love paper? We’ve got you covered."
+          intro="Keep handing out paper cards, now with a digital side. Design one in your workspace or bring the one you already have. Your QR code turns every card into a way to capture leads."
+        />
+        <ul class="mk-paper-options">
+          <li v-for="option in paperOptions" :key="option.title">
+            <span class="mk-icon-tile" aria-hidden="true"><i :class="option.icon"></i></span>
+            <span>
+              <strong>{{ option.title }}</strong>
+              <span>{{ option.text }}</span>
+            </span>
+          </li>
+        </ul>
+      </div>
+      <div class="mk-paper-side">
+        <div class="mk-feature-visual">
+          <PaperCardMock />
+        </div>
+        <ul class="mk-checks">
+          <li v-for="point in paperPoints" :key="point">
+            <i class="pi pi-check" aria-hidden="true"></i>
+            <span>{{ point }}</span>
+          </li>
+        </ul>
+        <p class="mk-paper-note">
+          The business card designer is part of Pro and Team.
+          <TextLink :to="auth.isSignedIn ? { name: 'print-card' } : { name: 'signup' }">
+            Design your card
+          </TextLink>
+        </p>
+      </div>
     </section>
 
     <section id="features" class="mk-section" aria-labelledby="features-title">
