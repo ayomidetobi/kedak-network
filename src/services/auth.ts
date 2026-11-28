@@ -55,6 +55,7 @@ export function toAccount(user: ApiUser): Account {
     // The core User payload has no join date yet (proposed addition); keep the type's shape.
     createdAt: user.createdAt ?? user.dateJoined ?? '',
     role: roleOf(user),
+    provider: user.provider,
     ...(user.demo?.endsAt ? { demo: { endsAt: user.demo.endsAt } } : {}),
   }
 }

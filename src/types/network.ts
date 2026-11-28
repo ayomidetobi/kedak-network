@@ -20,6 +20,8 @@ export interface Account {
   createdAt: string
   /** Display only: the API enforces every permission. Defaults to 'customer'. */
   role: AccountRole
+  /** How the account signs in: Google accounts may have no password. */
+  provider?: 'email' | 'google'
   /** Set for a read-only demo session (POST /connect/demo/sessions): when it ends. */
   demo?: { endsAt: string } | null
 }

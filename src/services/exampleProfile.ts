@@ -17,7 +17,7 @@ export function exampleProfile(): Profile {
     fullName: 'Sam Rivers',
     jobTitle: 'Head of Partnerships',
     company: 'Kedak Tech',
-    bio: 'I help teams turn every handshake into a relationship. Tap, connect, follow up: no paper cards.',
+    bio: 'I help teams turn every handshake into a relationship. Tap or scan my card, connect, follow up.',
     photoUrl: null,
     email: 'sam@kedak.site',
     phone: '+351 912 000 111',

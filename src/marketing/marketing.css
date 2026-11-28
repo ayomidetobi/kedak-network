@@ -3820,3 +3820,25 @@
     border-color: transparent;
   }
 }
+
+/* Demo video with a designed cover (marketing/video.ts poster): the play button and the
+   "coming soon" badge move to the cover's empty top-right corner so the cover stays readable. */
+.mk-video-poster.has-image .mk-video-play,
+.mk-video-poster.has-image .mk-video-soon {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+}
+
+@media (max-width: 719px) {
+  .mk-video-poster.has-image .mk-video-play,
+  .mk-video-poster.has-image .mk-video-soon {
+    top: 10px;
+    right: 10px;
+  }
+
+  .mk-video-poster.has-image .mk-video-soon {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+}

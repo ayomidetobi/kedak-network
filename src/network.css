@@ -1331,3 +1331,57 @@ a.connect-mini-row:hover strong {
   max-width: 28rem;
   text-align: left;
 }
+
+/* Settings: Your data (download, delete account) */
+.settings-data-block {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid var(--kedak-border);
+}
+
+.settings-data-block + .settings-data-block {
+  margin-top: 20px;
+}
+
+.settings-data-block h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.settings-data-block > p {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--kedak-secondary);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.settings-data-list {
+  display: grid;
+  list-style: disc;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+  color: var(--kedak-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.settings-data-block > .p-button {
+  width: auto;
+  margin: 0;
+  color: var(--kedak-text);
+}
+
+.settings-data-list li::marker {
+  color: var(--accent);
+}
+
+.settings-delete-form {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 420px);
+}

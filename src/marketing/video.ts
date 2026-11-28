@@ -23,7 +23,7 @@ export interface DemoVideo {
 export const DEMO_VIDEO: DemoVideo = {
   src: '',
   youtubeId: '',
-  poster: '',
+  poster: '/media/kedak-tap-demo.jpg',
   title: 'Kedak card demo',
   caption: 'A tap on the phone, the profile opens, the contact is saved.',
   duration: '',

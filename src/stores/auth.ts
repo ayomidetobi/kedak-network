@@ -78,6 +78,13 @@ export const useAuthStore = defineStore('auth', () => {
     account.value = await authApi.updateName(name)
   }
 
+  /** The account was deleted: the API already ended the session, so only forget it here. */
+  function forgetDeletedAccount() {
+    account.value = null
+    clearAccountSuspended()
+    queryClient.clear()
+  }
+
   async function signOut() {
     await authApi.logOut()
     account.value = null
@@ -104,5 +111,6 @@ export const useAuthStore = defineStore('auth', () => {
     startDemo,
     updateName,
     signOut,
+    forgetDeletedAccount,
   }
 })
