@@ -149,6 +149,9 @@ async function signOut() {
               <RouterLink :to="{ name: 'settings' }" role="menuitem">
                 <i class="pi pi-cog" aria-hidden="true"></i> Settings
               </RouterLink>
+              <RouterLink :to="{ name: 'landing' }" role="menuitem">
+                <i class="pi pi-globe" aria-hidden="true"></i> Kedak Connect website
+              </RouterLink>
               <button
                 type="button"
                 role="menuitem"
@@ -204,6 +207,10 @@ async function signOut() {
             <RouterLink v-if="auth.isStaff" :to="opsHome(auth.role)" class="connect-nav-link">
               <i class="pi pi-shield" aria-hidden="true"></i>
               <span>Kedak Ops</span>
+            </RouterLink>
+            <RouterLink :to="{ name: 'landing' }" class="connect-nav-link">
+              <i class="pi pi-globe" aria-hidden="true"></i>
+              <span>Kedak Connect website</span>
             </RouterLink>
           </div>
         </nav>
