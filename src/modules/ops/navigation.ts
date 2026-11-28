@@ -29,6 +29,7 @@ export const OPS_NAV_SECTIONS: NavSection[] = [
     title: 'Admin',
     items: [
       { name: 'ops-plans', label: 'Plans & features', icon: 'pi pi-sliders-h' },
+      { name: 'ops-legal', label: 'Legal pages', icon: 'pi pi-book' },
       { name: 'ops-audit', label: 'Audit log', icon: 'pi pi-history' },
     ],
   },

@@ -93,6 +93,14 @@ const routes: RouteRecordRaw[] = [
     component: () => import('./views/PricingView.vue'),
     meta: { title: 'Pricing' },
   },
+  // Legal pages (terms, privacy, refunds, withdrawal, notice); text edited on /ops/legal.
+  { path: '/legal', redirect: '/legal/terms' },
+  {
+    path: '/legal/:page',
+    name: 'legal',
+    component: () => import('./views/LegalView.vue'),
+    meta: { title: 'Legal' },
+  },
   // Help center (public knowledge base): categories, search, articles.
   {
     path: '/help',

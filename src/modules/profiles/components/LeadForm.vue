@@ -159,6 +159,9 @@ const firstName = (name: string) => name.split(' ')[0] || name
     <small class="profiles-lead-privacy">
       <i class="pi pi-lock" aria-hidden="true"></i> Only {{ firstName(props.ownerName) }} sees what
       you share.
+      <RouterLink :to="{ name: 'legal', params: { page: 'privacy' } }" target="_blank"
+        >Privacy policy</RouterLink
+      >
     </small>
   </form>
 </template>

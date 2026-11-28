@@ -105,6 +105,12 @@ export const opsRoutes: RouteRecordRaw[] = [
         meta: { title: 'Plans & features', requiresAuth: true, staffRoles: ADMIN_ONLY },
       },
       {
+        path: 'legal',
+        name: 'ops-legal',
+        component: () => import('./views/OpsLegalView.vue'),
+        meta: { title: 'Legal pages', requiresAuth: true, staffRoles: OPS_AND_ADMIN },
+      },
+      {
         path: 'audit',
         name: 'ops-audit',
         component: () => import('./views/OpsAuditView.vue'),

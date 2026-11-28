@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { yearlyDiscountPercent, type BillingInterval } from '../features/plans'
+import { PLAN_LIMITS, yearlyDiscountPercent, type BillingInterval } from '../features/plans'
 import { usePublicPlans } from '../queries/plans'
 import TextLink from '../components/TextLink.vue'
 import BillingToggle from '../marketing/components/BillingToggle.vue'
@@ -9,6 +9,7 @@ import MarketingCta from '../marketing/components/MarketingCta.vue'
 import MarketingFaq from '../marketing/components/MarketingFaq.vue'
 import PlanCards from '../marketing/components/PlanCards.vue'
 import PlanCompareTable from '../marketing/components/PlanCompareTable.vue'
+import PaperCardMock from '../marketing/mocks/PaperCardMock.vue'
 import SectionHeading from '../marketing/components/SectionHeading.vue'
 import { intervalFromQuery, intervalToQuery } from '../marketing/pricing'
 import type { FaqItem } from '../marketing/types'
@@ -30,7 +31,21 @@ watch(interval, (value) => {
 
 usePublicPlans()
 
+/** Monthly print-ready downloads on Pro (Team is the same, per member). */
+const printDownloads = PLAN_LIMITS.pro.printCardDownloads
+
+const paperPoints = [
+  'Start from our templates or upload your own design',
+  'Your QR code on every card, so scans open your profile',
+  'Print-ready PDF with bleed and crop marks, or 600 dpi images',
+  'EU and US card sizes',
+]
+
 const faq = computed<FaqItem[]>(() => [
+  {
+    question: 'Do paper business cards cost extra?',
+    answer: `No. The business card designer is part of Pro and Team, with ${printDownloads} print-ready downloads a month (per member on Team). We don’t print cards, so the only extra cost is your printer’s.`,
+  },
   {
     question: 'Can I start without paying?',
     answer:
@@ -96,6 +111,30 @@ const faq = computed<FaqItem[]>(() => [
           >Request a demo</TextLink
         >
       </p>
+    </section>
+
+    <section id="paper-cards" class="mk-section mk-paper-section" aria-labelledby="paper-title">
+      <div class="mk-paper-copy">
+        <SectionHeading
+          id="paper-title"
+          eyebrow="PAPER BUSINESS CARDS"
+          title="Paper cards included in Pro and Team."
+          intro="Still love paper? Design printed business cards from your profile, or bring your own design. We don’t print: download a print-ready file and use any printer you trust."
+        />
+        <ul class="mk-checks">
+          <li v-for="point in paperPoints" :key="point">
+            <i class="pi pi-check" aria-hidden="true"></i>
+            <span>{{ point }}</span>
+          </li>
+          <li>
+            <i class="pi pi-check" aria-hidden="true"></i>
+            <span>{{ printDownloads }} downloads a month (per member on Team)</span>
+          </li>
+        </ul>
+      </div>
+      <div class="mk-feature-visual">
+        <PaperCardMock />
+      </div>
     </section>
 
     <section id="compare" class="mk-section" aria-labelledby="compare-title">

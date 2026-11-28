@@ -293,7 +293,16 @@ function passwordValue(value: unknown) {
           <FormField v-slot="$field" name="acceptTerms">
             <label class="checkbox-row auth-terms" for="signup-terms">
               <Checkbox v-bind="$field.props" input-id="signup-terms" :binary="true" />
-              <span>I agree to Kedak’s terms of service and privacy policy.</span>
+              <span
+                >I agree to Kedak’s
+                <RouterLink :to="{ name: 'legal', params: { page: 'terms' } }" target="_blank"
+                  >terms of service</RouterLink
+                >
+                and
+                <RouterLink :to="{ name: 'legal', params: { page: 'privacy' } }" target="_blank"
+                  >privacy policy</RouterLink
+                >.</span
+              >
             </label>
             <small v-if="$field.invalid" class="auth-field-error" role="alert">{{
               $field.error?.message

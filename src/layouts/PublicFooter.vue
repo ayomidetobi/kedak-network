@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BrandMark from '../components/BrandMark.vue'
+import { LEGAL_PAGES } from '../services/legal'
 import { useAuthStore } from '../stores/auth'
 
 const auth = useAuthStore()
@@ -16,7 +17,10 @@ const SHOP_URL = 'https://kedak-card.netlify.app'
           <BrandMark :size="26" />
           <span>Kedak Connect</span>
         </RouterLink>
-        <p>Digital business profiles for the Kedak metal card. Tap, share and follow up.</p>
+        <p>
+          Digital business profiles for metal and paper business cards. Tap, scan, share and follow
+          up.
+        </p>
       </div>
       <nav class="mk-footer-nav" aria-label="Footer">
         <div>
@@ -48,6 +52,16 @@ const SHOP_URL = 'https://kedak-card.netlify.app'
           <ul v-else>
             <li><RouterLink :to="{ name: 'login' }">Log in</RouterLink></li>
             <li><RouterLink :to="{ name: 'signup' }">Create an account</RouterLink></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Legal</h2>
+          <ul>
+            <li v-for="item in LEGAL_PAGES" :key="item.page">
+              <RouterLink :to="{ name: 'legal', params: { page: item.page } }">{{
+                item.label
+              }}</RouterLink>
+            </li>
           </ul>
         </div>
         <div>
