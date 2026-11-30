@@ -1,14 +1,43 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { DEMO_VIDEO } from '../video'
 
 /**
- * Demo video frame (16:9). Poster first; the video (or YouTube embed) loads only after the
- * visitor presses play. Source and copy: marketing/video.ts.
+ * Demo video frame (16:9). Source and copy: marketing/video.ts.
+ *
+ * - Autoplay (video files): muted and looping, with controls to unmute. Nothing downloads until the
+ *   frame scrolls into view; it plays while visible and pauses when it leaves. Visitors who
+ *   prefer reduced motion get the poster and a play button instead.
+ * - Otherwise: poster first; the video (or YouTube embed) loads only after the visitor presses play.
  */
 const video = DEMO_VIDEO
-const playing = ref(false)
 const player = ref<HTMLVideoElement | null>(null)
+const frame = ref<HTMLElement | null>(null)
+
+const reducedMotion =
+  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+const autoplay = Boolean(video.autoplay && video.src && !reducedMotion)
+const playing = ref(autoplay)
+
+let observer: IntersectionObserver | null = null
+onMounted(() => {
+  if (!autoplay || !frame.value || typeof IntersectionObserver === 'undefined') return
+  observer = new IntersectionObserver(
+    ([entry]) => {
+      const media = player.value
+      if (!media || !entry) return
+      if (entry.isIntersecting) {
+        media.muted = true // browsers only allow autoplay without sound
+        media.play().catch(() => undefined)
+      } else if (!media.paused) {
+        media.pause()
+      }
+    },
+    { threshold: 0.4 },
+  )
+  observer.observe(frame.value)
+})
+onBeforeUnmount(() => observer?.disconnect())
 
 const kind = computed(() => (video.src ? 'file' : video.youtubeId ? 'youtube' : 'none'))
 const embedUrl = computed(
@@ -27,8 +56,8 @@ async function play() {
 </script>
 
 <template>
-  <figure class="mk-video">
-    <div class="mk-video-frame">
+  <figure class="mk-video" :class="{ 'is-square': video.shape === 'square' }">
+    <div ref="frame" class="mk-video-frame">
       <video
         v-if="playing && kind === 'file'"
         ref="player"
@@ -38,6 +67,8 @@ async function play() {
         controls
         playsinline
         preload="none"
+        :muted="autoplay"
+        :loop="autoplay"
         :aria-label="video.title"
       ></video>
       <iframe

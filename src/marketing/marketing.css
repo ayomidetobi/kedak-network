@@ -3842,3 +3842,13 @@
     font-size: 12px;
   }
 }
+
+/* Square demo video (marketing/video.ts shape: 'square'): 1:1 frame, narrower so it isn't huge */
+.mk-video.is-square {
+  max-width: 640px;
+}
+
+.mk-video.is-square .mk-video-frame {
+  aspect-ratio: 1 / 1;
+  background: #fff;
+}
