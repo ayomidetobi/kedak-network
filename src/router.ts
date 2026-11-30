@@ -221,6 +221,21 @@ export const router = createRouter({
   },
 })
 
+/**
+ * Some apps (messengers, email clients, QR scanners) encode the "@" of a profile link, so
+ * /@ana arrives as /%40ana and matches no route. Send it to the real address. The Worker already
+ * redirects these on the server; this covers local dev and any other host.
+ */
+export function profilePathFromEncoded(path: string): string | null {
+  const match = /^\/%40([^/]+)\/?$/i.exec(path)
+  return match ? `/@${decodeURIComponent(match[1]!)}` : null
+}
+
+router.beforeEach((to) => {
+  const profilePath = profilePathFromEncoded(to.path)
+  if (profilePath) return { path: profilePath, query: to.query, hash: to.hash, replace: true }
+})
+
 router.beforeEach(async (to) => {
   const auth = useAuthStore()
   await auth.restore()

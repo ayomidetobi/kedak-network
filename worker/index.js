@@ -21,8 +21,23 @@ export default {
     if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
       return proxyToApi(request, url, env)
     }
+    const profilePath = decodedProfilePath(url.pathname)
+    if (profilePath) {
+      return Response.redirect(
+        new URL(profilePath + url.search + url.hash, url.origin).toString(),
+        301,
+      )
+    }
     return env.ASSETS.fetch(request)
   },
+}
+
+// Some apps (messengers, email clients, QR scanners) encode the "@" of a profile link, so
+// /@ana arrives as /%40ana and the SPA matches no route. Redirect it to the real address.
+// The slug part stays as it came (still percent-encoded where needed), so nothing is injected.
+export function decodedProfilePath(pathname) {
+  const match = /^\/%40([^/]+)\/?$/i.exec(pathname)
+  return match ? `/@${match[1]}` : null
 }
 
 async function proxyToApi(request, url, env) {
