@@ -34,14 +34,19 @@ export const useAuthStore = defineStore('auth', () => {
     role.value === 'customer' ? null : role.value,
   )
 
-  async function restore() {
-    if (restored.value) return
-    try {
-      account.value = await authApi.currentAccount()
-    } catch {
-      account.value = null // API unreachable: behave as signed out rather than block the app
-    }
-    restored.value = true
+  /** One sign-in check per page load, shared by every caller (router guard, pages, header). */
+  let restoring: Promise<void> | null = null
+  function restore(): Promise<void> {
+    if (restored.value) return Promise.resolve()
+    restoring ??= (async () => {
+      try {
+        account.value = await authApi.currentAccount()
+      } catch {
+        account.value = null // API unreachable: behave as signed out rather than block the app
+      }
+      restored.value = true
+    })()
+    return restoring
   }
 
   function signedIn(next: Account) {

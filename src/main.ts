@@ -8,6 +8,7 @@ import { queryClient } from './queries/query-client'
 import { router } from './router'
 import { captureFirstTouch } from './services/attribution'
 import { KedakAura } from './theme'
+import { installPrefetch } from './utils/prefetch'
 import './style.css'
 
 // First visit's UTM/referrer/landing page, kept in localStorage (no cookie) for sign-up attribution.
@@ -27,3 +28,6 @@ createApp(App)
   })
   .use(ToastService)
   .mount('#app')
+
+// Fetch page code ahead of clicks (idle: main public pages; hover/focus/touch: that link's page).
+installPrefetch(router)

@@ -28,6 +28,11 @@ declare module 'vue-router' {
     feature?: FeatureKey
     /** Ops pages (/ops): staff roles that may open the page (see modules/ops/access.ts). */
     staffRoles?: StaffRole[]
+    /**
+     * Public page that decides something once, on open, from the sign-in state (card taps,
+     * invitations, demo links): wait for the sign-in check. Other public pages render at once.
+     */
+    needsSignInState?: boolean
   }
 }
 
@@ -147,14 +152,14 @@ const routes: RouteRecordRaw[] = [
     path: '/c/:token',
     name: 'card-redirect',
     component: () => import('./views/CardRedirectView.vue'),
-    meta: { title: 'Kedak card' },
+    meta: { title: 'Kedak card', needsSignInState: true },
   },
   {
     // Team invitation link (emailed by the API): public so signed-out invitees see who invited them.
     path: '/invite/:token',
     name: 'invite',
     component: () => import('./views/InviteView.vue'),
-    meta: { title: 'Team invitation' },
+    meta: { title: 'Team invitation', needsSignInState: true },
   },
   // Read-only demo: the request form, and the one-time link from the approval email.
   {
@@ -167,7 +172,7 @@ const routes: RouteRecordRaw[] = [
     path: '/demo/:token',
     name: 'demo-sign-in',
     component: () => import('./views/DemoSignInView.vue'),
-    meta: { title: 'Your demo' },
+    meta: { title: 'Your demo', needsSignInState: true },
   },
   {
     path: '/app',
@@ -238,6 +243,16 @@ router.beforeEach((to) => {
 
 router.beforeEach(async (to) => {
   const auth = useAuthStore()
+  const feature = to.meta.feature ?? ROUTE_FEATURES[String(to.name)]
+  // Public pages (landing, pricing, profiles, help...) don't wait for the sign-in check: it can take
+  // three API calls for a signed-out visitor. It finishes in the background and the header updates.
+  // Pages that depend on who is signed in still wait.
+  const waits =
+    to.meta.requiresAuth || to.meta.guestOnly || to.meta.staffRoles || to.meta.needsSignInState
+  if (!waits && !feature) {
+    void auth.restore()
+    return true
+  }
   await auth.restore()
   if (to.meta.requiresAuth && !auth.isSignedIn) {
     // A read-only demo that just ended (401 demo_ended) goes to "Your demo has ended".
@@ -249,7 +264,6 @@ router.beforeEach(async (to) => {
     const redirect = opsRedirect(auth.role, to.meta.staffRoles)
     if (redirect) return redirect
   }
-  const feature = to.meta.feature ?? ROUTE_FEATURES[String(to.name)]
   if (feature && auth.isSignedIn) {
     const access = await queryClient.fetchQuery({
       queryKey: featureKeys.access(),
