@@ -1,0 +1,609 @@
+/* ==========================================================================
+   Kedak shop (src/modules/shop): /shop, product, cart, checkout, return, order.
+   Builds on the shop design system (kedak-base.css: .order-layout, .order-summary,
+   .payment-picker, .account-steps, .stock-badge, .quantity-control). Tokens only.
+   ========================================================================== */
+
+/* Grid (/shop) */
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shop-tile {
+  min-width: 0;
+}
+
+.shop-tile-link {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  overflow: hidden;
+  border: 1px solid var(--kedak-border);
+  border-radius: var(--kedak-card-radius);
+  background: var(--kedak-surface);
+  color: var(--kedak-text);
+  text-decoration: none;
+  transition: border-color 0.15s ease;
+}
+
+a.shop-tile-link:hover {
+  border-color: var(--accent);
+}
+
+a.shop-tile-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.shop-tile-media,
+.shop-gallery-main,
+.shop-line-thumb,
+.shop-logo-preview {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--kedak-subtle);
+  color: var(--kedak-secondary);
+}
+
+.shop-tile-media {
+  aspect-ratio: 4 / 3;
+}
+
+.shop-tile-media img,
+.shop-gallery-main img,
+.shop-line-thumb img,
+.shop-logo-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.shop-tile-media .pi,
+.shop-gallery-main .pi {
+  font-size: 28px;
+}
+
+.shop-tile-body {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 16px 18px 18px;
+}
+
+.shop-tile-name {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.shop-tile-summary {
+  color: var(--kedak-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.shop-tile-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.shop-tile-foot .price-text {
+  font-size: 16px;
+}
+
+.shop-cart-button.p-button {
+  width: auto;
+  margin-top: 0;
+}
+
+/* Product (/shop/:slug) */
+.shop-product-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.shop-product {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 36px;
+  align-items: start;
+}
+
+.shop-gallery {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.shop-gallery-main {
+  aspect-ratio: 1 / 1;
+  border: 1px solid var(--kedak-border);
+  border-radius: var(--kedak-card-radius);
+}
+
+.shop-gallery-thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.shop-gallery-thumb {
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--kedak-border);
+  border-radius: 8px;
+  background: var(--kedak-subtle);
+  cursor: pointer;
+}
+
+.shop-gallery-thumb.is-active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.shop-gallery-thumb:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.shop-gallery-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.shop-product-info {
+  min-width: 0;
+}
+
+.shop-product-name {
+  margin-top: 6px;
+}
+
+.shop-product-price-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.shop-product-price {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.shop-product-summary {
+  margin: 14px 0 20px;
+}
+
+.shop-buy {
+  display: grid;
+  gap: 16px;
+}
+
+.shop-buy-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.shop-add-button.p-button {
+  flex: 1 1 200px;
+  min-height: 46px;
+}
+
+.shop-personalise {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 18px;
+  border: 1px solid var(--kedak-border);
+  border-radius: var(--kedak-card-radius);
+  background: var(--kedak-surface);
+}
+
+.shop-personalise-title {
+  padding: 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.shop-personalise-note {
+  margin: 0;
+}
+
+.shop-fields-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.shop-field-wide {
+  grid-column: 1 / -1;
+}
+
+.shop-fields-grid .p-inputtext,
+.shop-fields-grid .p-select,
+.shop-personalise .p-inputtext {
+  width: 100%;
+}
+
+.shop-logo-field {
+  display: grid;
+  gap: 8px;
+}
+
+.shop-logo-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.shop-logo-preview {
+  width: 64px;
+  height: 64px;
+  border: 1px solid var(--kedak-border);
+  border-radius: 10px;
+}
+
+.shop-logo-preview img {
+  object-fit: contain;
+}
+
+.shop-logo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.shop-logo-button.p-button {
+  width: auto;
+  margin-top: 0;
+}
+
+.shop-product-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+  margin-top: 32px;
+}
+
+.shop-included {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shop-included li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.shop-included .pi {
+  margin-top: 4px;
+  color: var(--accent);
+  font-size: 12px;
+}
+
+.shop-description {
+  margin: 0;
+  color: var(--kedak-text);
+  font-size: 14px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* Cart lines (cart, checkout summary) */
+.shop-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transition: opacity 0.15s ease;
+}
+
+.shop-lines.is-stale {
+  opacity: 0.65;
+}
+
+.shop-line {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0;
+}
+
+.shop-line + .shop-line {
+  border-top: 1px solid var(--kedak-border);
+}
+
+.shop-line-thumb {
+  width: 72px;
+  height: 72px;
+  border: 1px solid var(--kedak-border);
+  border-radius: 10px;
+}
+
+.shop-line-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.shop-line-name {
+  color: var(--kedak-text);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.shop-line-name:hover {
+  text-decoration: underline;
+}
+
+.shop-line-copy small {
+  overflow-wrap: anywhere;
+  color: var(--kedak-secondary);
+  font-size: 12px;
+}
+
+.shop-line-issue.upload-error {
+  margin: 4px 0 0;
+}
+
+.shop-line-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.shop-line-total {
+  min-width: 4.5rem;
+  text-align: right;
+}
+
+.shop-quantity {
+  min-height: 40px;
+}
+
+.shop-quantity button {
+  height: 34px;
+}
+
+.shop-lines.is-compact .shop-line {
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 10px 0;
+}
+
+.shop-lines.is-compact .shop-line-thumb {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+}
+
+.shop-lines.is-compact .shop-line-name {
+  font-size: 13px;
+}
+
+.shop-lines.is-compact {
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--kedak-border);
+}
+
+/* Totals and checkout */
+.shop-totals .kedak-action,
+.shop-checkout-button.p-button {
+  width: 100%;
+}
+
+.shop-totals .text-link {
+  margin-top: 14px;
+}
+
+.shop-totals-note {
+  margin: 12px 0;
+}
+
+.shop-checkout-form .info-card + .info-card,
+.shop-checkout-form .notice-panel + .info-card {
+  margin-top: 0;
+}
+
+.shop-checkout-form .order-primary {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+.shop-delivery {
+  margin-top: 16px;
+}
+
+.shop-country {
+  width: 100%;
+}
+
+.shop-payment-picker {
+  margin: 0;
+}
+
+.shop-pay-now .shop-pay-button.p-button {
+  width: 100%;
+  margin-top: 14px;
+}
+
+/* Orders (return, order page, settings list) */
+.shop-next-steps {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shop-next-steps li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.shop-next-steps .pi {
+  margin-top: 3px;
+  color: var(--accent);
+}
+
+.shop-order-page .order-primary,
+.shop-return-page .order-primary,
+.shop-order-page .order-secondary,
+.shop-return-page .order-secondary {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+.shop-tracking {
+  margin-top: 16px;
+}
+
+.shop-lookup {
+  max-width: 520px;
+}
+
+.shop-lookup-form {
+  display: grid;
+  gap: 12px;
+}
+
+.shop-lookup-form .p-inputtext {
+  width: 100%;
+}
+
+.shop-lookup-form .kedak-action {
+  justify-self: start;
+}
+
+.shop-logo-download {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  margin-top: 4px;
+  color: var(--accent-text, var(--accent));
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.shop-my-order {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.ops-row.shop-my-order .order-status {
+  grid-column: 3;
+}
+
+.shop-my-orders-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  margin-top: 12px;
+}
+
+.shop-my-orders-foot .kedak-outline-action {
+  width: auto;
+  margin-top: 0;
+}
+
+@media (max-width: 900px) {
+  .shop-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .shop-product {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+}
+
+@media (max-width: 640px) {
+  .shop-grid,
+  .shop-fields-grid,
+  .shop-product-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .shop-line {
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    gap: 12px;
+  }
+
+  .shop-line-thumb {
+    width: 56px;
+    height: 56px;
+  }
+
+  .shop-line-controls {
+    grid-column: 2 / -1;
+    grid-row: 2;
+    justify-content: space-between;
+  }
+
+  .shop-line-total {
+    grid-column: 3;
+    grid-row: 1;
+    align-self: start;
+  }
+
+  .shop-my-order {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .ops-row.shop-my-order .order-status {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+}
+
+/* Notes keep their icon beside the text (house .settings-note wraps by default) */
+.shop-page .settings-note,
+#settings-shop .settings-note {
+  flex-wrap: nowrap;
+}
+
+.shop-page .settings-note > span {
+  min-width: 0;
+}
+
+.shop-page .settings-note + .shop-fields-grid {
+  margin-top: 14px;
+}

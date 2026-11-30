@@ -16,6 +16,12 @@ const { isDark, toggleTheme } = useTheme()
 
 const PRODUCT_LINKS = [
   {
+    to: { name: 'shop' },
+    icon: 'pi pi-shopping-bag',
+    label: 'Shop',
+    text: 'Metal NFC cards, phone tags, stands and more',
+  },
+  {
     to: '/#features',
     icon: 'pi pi-th-large',
     label: 'Features',
@@ -79,7 +85,9 @@ onBeforeUnmount(() => {
 })
 
 const isProductActive = () =>
-  ['integrations-overview', 'gift'].includes(String(route.name)) || route.hash === '#features'
+  ['integrations-overview', 'gift'].includes(String(route.name)) ||
+  String(route.name).startsWith('shop') ||
+  route.hash === '#features'
 </script>
 
 <template>

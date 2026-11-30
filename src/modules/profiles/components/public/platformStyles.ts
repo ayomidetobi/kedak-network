@@ -159,5 +159,5 @@ export function connectTiles(profile: Profile | null): ConnectTile[] {
   return tiles
 }
 
-/** The Kedak card shop ("Get Card" and the footer badge). */
-export const SHOP_URL = 'https://kedak-card.netlify.app'
+/** The Kedak shop on this site ("Get Card" and the footer badge). */
+export const SHOP_ROUTE = { name: 'shop' } as const

@@ -17,7 +17,7 @@ import ExchangeDialog from '../components/ExchangeDialog.vue'
 import GalleryLightbox from '../components/GalleryLightbox.vue'
 import ProfilePreview from '../components/ProfilePreview.vue'
 import QrDialog from '../components/QrDialog.vue'
-import { SHOP_URL } from '../components/public/platformStyles'
+import { SHOP_ROUTE } from '../components/public/platformStyles'
 import { expandHex } from '../utils'
 
 /**
@@ -172,9 +172,9 @@ const backdrop = computed(() => ({
       <template v-if="query.error.value">
         <div class="pp-page-bar">
           <RouterLink to="/" class="pp-page-home">Kedak Connect</RouterLink>
-          <a :href="SHOP_URL" class="pp-get-card" target="_blank" rel="noopener">
+          <RouterLink :to="SHOP_ROUTE" class="pp-get-card">
             <i class="pi pi-credit-card" aria-hidden="true"></i> Get Card
-          </a>
+          </RouterLink>
         </div>
         <NoticePanel
           :level="1"
@@ -256,7 +256,7 @@ const backdrop = computed(() => ({
           <footer class="pp-footer">
             <span>Made with <RouterLink to="/">Kedak Connect</RouterLink></span>
             <span aria-hidden="true">·</span>
-            <a :href="SHOP_URL" target="_blank" rel="noopener">Get a Kedak card</a>
+            <RouterLink :to="SHOP_ROUTE">Get a Kedak card</RouterLink>
           </footer>
         </template>
       </ProfilePreview>

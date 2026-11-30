@@ -20,6 +20,7 @@ const IDLE_ROUTES = [
   'login',
   'demo-request',
   'legal',
+  'shop',
 ]
 
 type Loader = () => Promise<unknown>

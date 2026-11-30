@@ -5,6 +5,7 @@ import { profilesRoutes } from './modules/profiles/routes'
 import { sharingRoutes } from './modules/sharing/routes'
 import { teamRoutes } from './modules/team/routes'
 import { opsRoutes } from './modules/ops/routes'
+import { shopRoutes } from './modules/shop/routes'
 import { opsRedirect } from './modules/ops/access'
 import { checkAccess } from './features/access'
 import type { FeatureKey } from './features/catalog'
@@ -204,6 +205,8 @@ const routes: RouteRecordRaw[] = [
       ...teamRoutes,
     ],
   },
+  // Kedak shop (ready-made products): public, guests can buy.
+  ...shopRoutes,
   // Staff area: own layout, roles from /auth/me (production: cards; ops: all but plans; admin: all).
   ...opsRoutes,
   {

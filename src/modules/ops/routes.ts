@@ -92,6 +92,52 @@ export const opsRoutes: RouteRecordRaw[] = [
           navParent: 'ops-demo-requests',
         },
       },
+      // Kedak shop: catalogue (admins edit, ops read) and products-flow orders.
+      {
+        path: 'shop/products',
+        name: 'ops-shop-products',
+        component: () => import('./views/OpsShopProductsView.vue'),
+        meta: { title: 'Shop products', requiresAuth: true, staffRoles: OPS_AND_ADMIN },
+      },
+      {
+        path: 'shop/products/new',
+        name: 'ops-shop-product-new',
+        component: () => import('./views/OpsShopProductView.vue'),
+        meta: {
+          title: 'New product',
+          requiresAuth: true,
+          staffRoles: OPS_AND_ADMIN,
+          navParent: 'ops-shop-products',
+        },
+      },
+      {
+        path: 'shop/products/:slug',
+        name: 'ops-shop-product',
+        component: () => import('./views/OpsShopProductView.vue'),
+        meta: {
+          title: 'Shop product',
+          requiresAuth: true,
+          staffRoles: OPS_AND_ADMIN,
+          navParent: 'ops-shop-products',
+        },
+      },
+      {
+        path: 'shop/orders',
+        name: 'ops-shop-orders',
+        component: () => import('./views/OpsShopOrdersView.vue'),
+        meta: { title: 'Shop orders', requiresAuth: true, staffRoles: OPS_AND_ADMIN },
+      },
+      {
+        path: 'shop/orders/:id',
+        name: 'ops-shop-order',
+        component: () => import('./views/OpsShopOrderView.vue'),
+        meta: {
+          title: 'Shop order',
+          requiresAuth: true,
+          staffRoles: OPS_AND_ADMIN,
+          navParent: 'ops-shop-orders',
+        },
+      },
       {
         path: 'subscriptions',
         name: 'ops-subscriptions',

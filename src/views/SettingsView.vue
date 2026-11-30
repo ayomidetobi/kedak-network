@@ -7,6 +7,7 @@ import InputText from 'primevue/inputtext'
 import { useToast } from 'primevue/usetoast'
 import ActionButton from '../components/ActionButton.vue'
 import PageHeader from '../components/PageHeader.vue'
+import ShopOrdersCard from '../modules/shop/components/ShopOrdersCard.vue'
 import { useTheme, type ThemePreference } from '../composables/useTheme'
 import { DELETE_WORD, deleteAccount, exportAccountData } from '../services/account'
 import { errorMessage, fieldError } from '../services/errors'
@@ -128,7 +129,7 @@ async function submitDelete() {
     <PageHeader
       eyebrow="KEDAK CONNECT / SETTINGS"
       title="Settings."
-      intro="Your account, how the app looks and your data."
+      intro="Your account, how the app looks, your shop orders and your data."
     />
 
     <div class="connect-stack">
@@ -174,6 +175,8 @@ async function submitDelete() {
           </button>
         </div>
       </section>
+
+      <ShopOrdersCard v-if="!auth.isDemo" />
 
       <section
         v-if="!auth.isDemo"

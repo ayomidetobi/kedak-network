@@ -67,6 +67,11 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'subscription.cancel_at_period_end': 'Set subscription to end',
   'subscription.resume': 'Resumed subscription',
   'feature.flag_reset': 'Reset feature flag to default',
+  'catalog.product_created': 'Created shop product',
+  'catalog.product_updated': 'Updated shop product',
+  'catalog.product_deleted': 'Deleted shop product',
+  'catalog.product_image_added': 'Added shop product photo',
+  'catalog.product_image_removed': 'Removed shop product photo',
 }
 
 /** "account.suspend" -> "Suspended account"; unknown actions get a readable fallback. */

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import SkeletonText from '../../../../components/skeletons/SkeletonText.vue'
-import { SHOP_URL } from './platformStyles'
+import { SHOP_ROUTE } from './platformStyles'
 
 /** Top row of the public profile: "{first name}'s profile" and the dark "Get Card" button. */
 const props = withDefaults(defineProps<{ name: string | null; loading?: boolean }>(), {
@@ -20,9 +20,9 @@ function firstName(full: string): string {
     </p>
     <div class="pp-top-actions">
       <slot name="tools" />
-      <a :href="SHOP_URL" class="pp-get-card" target="_blank" rel="noopener">
+      <RouterLink :to="SHOP_ROUTE" class="pp-get-card">
         <i class="pi pi-credit-card" aria-hidden="true"></i> Get Card
-      </a>
+      </RouterLink>
     </div>
   </div>
 </template>

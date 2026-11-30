@@ -5,8 +5,6 @@ import { useAuthStore } from '../stores/auth'
 
 const auth = useAuthStore()
 const year = new Date().getFullYear()
-/** The shop, for ordering the metal NFC card that opens a Kedak profile. */
-const SHOP_URL = 'https://kedak-card.netlify.app'
 </script>
 
 <template>
@@ -68,11 +66,7 @@ const SHOP_URL = 'https://kedak-card.netlify.app'
           <h2>Company</h2>
           <ul>
             <li>
-              <a :href="SHOP_URL" target="_blank" rel="noopener">
-                Get a Kedak card
-                <i class="pi pi-arrow-up-right" aria-hidden="true"></i>
-                <span class="sr-only">(opens in a new tab)</span>
-              </a>
+              <RouterLink :to="{ name: 'shop' }">Get a Kedak card</RouterLink>
             </li>
           </ul>
         </div>
