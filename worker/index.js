@@ -21,23 +21,21 @@ export default {
     if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
       return proxyToApi(request, url, env)
     }
-    const profilePath = decodedProfilePath(url.pathname)
-    if (profilePath) {
-      return Response.redirect(
-        new URL(profilePath + url.search + url.hash, url.origin).toString(),
-        301,
-      )
-    }
+    if (isProfilePath(url.pathname)) return serveApp(request, url, env)
     return env.ASSETS.fetch(request)
   },
 }
 
-// Some apps (messengers, email clients, QR scanners) encode the "@" of a profile link, so
-// /@ana arrives as /%40ana and the SPA matches no route. Redirect it to the real address.
-// The slug part stays as it came (still percent-encoded where needed), so nothing is injected.
-export function decodedProfilePath(pathname) {
-  const match = /^\/%40([^/]+)\/?$/i.exec(pathname)
-  return match ? `/@${match[1]}` : null
+// Public profiles (/@ana). Cloudflare's static assets layer canonicalises "/@ana" to
+// "/%40ana" with a 307, and some apps encode the "@" themselves, so either form can arrive.
+// Never redirect here (redirecting /%40 back to /@ loops with that 307): serve the app page for
+// both, and the router swaps /%40ana for /@ana in the address bar without a reload.
+export function isProfilePath(pathname) {
+  return /^\/(@|%40)[^/]+\/?$/i.test(pathname)
+}
+
+function serveApp(request, url, env) {
+  return env.ASSETS.fetch(new Request(new URL('/', url.origin), { headers: request.headers }))
 }
 
 async function proxyToApi(request, url, env) {
