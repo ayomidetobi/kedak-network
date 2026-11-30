@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Sam Rivers (illustration)">
+  <defs>
+    <radialGradient id="bg" cx="30%" cy="25%" r="85%">
+      <stop offset="0" stop-color="#f0a774"/>
+      <stop offset="0.5" stop-color="#c4622d"/>
+      <stop offset="1" stop-color="#5a2810"/>
+    </radialGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a2522"/>
+      <stop offset="1" stop-color="#121011"/>
+    </linearGradient>
+    <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e9c2a2"/>
+      <stop offset="1" stop-color="#cf9c78"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <g fill="none" stroke="#ffe3cf" stroke-opacity="0.18" stroke-width="2">
+    <path d="M-20 90 C 90 40, 180 140, 420 70"/><path d="M-20 120 C 90 70, 180 170, 420 100"/><path d="M-20 150 C 90 100, 180 200, 420 130"/>
+  </g>
+  <path d="M60 400 C 70 300, 130 262, 200 262 C 270 262, 330 300, 340 400 Z" fill="url(#body)"/>
+  <path d="M168 258 L200 300 L232 258 Z" fill="#f4efe9"/>
+  <path d="M190 268 L200 300 L210 268 Z" fill="#c4622d"/>
+  <rect x="178" y="214" width="44" height="52" rx="18" fill="url(#skin)"/>
+  <ellipse cx="200" cy="168" rx="62" ry="72" fill="url(#skin)"/>
+  <path d="M136 160 C 132 104, 170 84, 204 86 C 246 88, 272 112, 266 166 C 258 140, 240 124, 210 120 C 186 118, 160 128, 146 150 Z" fill="#2b1d16"/>
+</svg>
