@@ -56,6 +56,8 @@ export interface ProductInput {
   isPublished: boolean
   displayOrder: number
   personalisation: PersonalisationType
+  /** Gifting (phase 3): months of Kedak Connect Pro included, 0–24; 0 = not a gift bundle. */
+  proMonths: number
 }
 
 export const PRODUCT_LIMITS = {
@@ -68,6 +70,7 @@ export const PRODUCT_LIMITS = {
   imageAlt: 120,
   images: 8,
   priceMax: 1_000_000,
+  proMonthsMax: 24,
 }
 
 function productPath(slug: string, suffix = ''): string {

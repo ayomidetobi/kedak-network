@@ -29,6 +29,7 @@ import {
   type LimitKey,
 } from '../features/plans'
 import { usePublicPlans } from '../queries/plans'
+import { useMyGifts } from '../modules/shop/queries'
 import {
   useFeatures,
   usePreviewResetAccess,
@@ -43,6 +44,8 @@ import { confirmAction, formatDate } from '../utils/format'
  * Plans: what each plan includes (generated from features/catalog.ts, so adding a feature updates
  * this page), the current subscription and upgrades (Stripe checkout; pending until keys are set),
  * plus support tools for superusers (per-feature overrides and global flags via the admin API).
+ * Pro from a redeemed gift code (GET /connect/me/gifts) shows under "Your plan", with a link to
+ * redeem another code on /gift.
  */
 const route = useRoute()
 const router = useRouter()
@@ -52,6 +55,19 @@ usePublicPlans()
 /** Plans offered now (Kedak may hide Free), with current prices from GET /connect/plans. */
 const plans = computed(() => visiblePlans())
 const checkout = useStartCheckout()
+
+/** The latest-ending gift Pro still running (gifts stack, so that end date is the one to show). */
+const gifts = useMyGifts()
+const giftPro = computed(() => {
+  const now = Date.now()
+  const running = (gifts.data.value ?? []).filter((gift) => Date.parse(gift.proEndsAt) > now)
+  if (!running.length) return null
+  return running.reduce((latest, gift) =>
+    Date.parse(gift.proEndsAt) > Date.parse(latest.proEndsAt) ? gift : latest,
+  )
+})
+/** Paid plans win over a gift; a gift only shows as the source when there's no subscription. */
+const paidPlan = computed(() => Boolean(features.subscription.value?.currentPeriodEnd))
 const setOverride = usePreviewSetOverride()
 const setFlag = usePreviewSetFlag()
 const resetAccess = usePreviewResetAccess()
@@ -176,15 +192,30 @@ function statusFor(key: FeatureKey) {
         <i class="pi pi-calendar" aria-hidden="true"></i>
         <span>
           <SkeletonText v-if="!features.ready.value" width="12rem" />
-          <template v-else-if="features.subscription.value?.currentPeriodEnd">
+          <template v-else-if="paidPlan && features.subscription.value?.currentPeriodEnd">
             Renews {{ formatDate(features.subscription.value.currentPeriodEnd) }}
             <template v-if="features.plan.value === 'team'">
               · {{ features.subscription.value.seats }} seats
             </template>
           </template>
+          <template v-else-if="giftPro"
+            >No card needed: nothing renews when the gift ends.</template
+          >
           <template v-else>Free forever. No card needed.</template>
         </span>
       </p>
+      <p v-if="giftPro" class="settings-note plans-gift-pro">
+        <i class="pi pi-gift" aria-hidden="true"></i>
+        <span
+          ><strong>Pro from a gift until {{ formatDate(giftPro.proEndsAt) }}.</strong>
+          <template v-if="paidPlan">
+            Your subscription stays as it is; the gift covers Pro if you move to Free.</template
+          ></span
+        >
+      </p>
+      <TextLink :to="{ name: 'gift', hash: '#redeem' }" class="plans-gift-link"
+        >Redeem a gift code</TextLink
+      >
     </section>
 
     <PendingIntegration

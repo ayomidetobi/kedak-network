@@ -61,7 +61,7 @@ const list = usePagedQuery({
 })
 const firstPage = computed(() => list.query.data.value?.pages[0] as CouponPage | undefined)
 const canEdit = computed(() => firstPage.value?.canEdit === true)
-const currency = computed(() => firstPage.value?.currency ?? 'EUR')
+const currency = computed(() => firstPage.value?.currency ?? 'USD') // store default until the API answers
 const filtered = computed(() => Boolean(term.value) || tab.value !== 'all')
 const loadError = computed(() =>
   list.error.value ? errorMessage(list.error.value, 'Coupons couldn’t load.') : '',

@@ -6,6 +6,7 @@ import Button from 'primevue/button'
 import FloatLabel from 'primevue/floatlabel'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
+import Textarea from 'primevue/textarea'
 import { useToast } from 'primevue/usetoast'
 import NoticePanel from '../../../components/NoticePanel.vue'
 import PageHeader from '../../../components/PageHeader.vue'
@@ -19,7 +20,13 @@ import CouponField from '../components/CouponField.vue'
 import DeliveryQuoteLine from '../components/DeliveryQuoteLine.vue'
 import PaymentPicker from '../components/PaymentPicker.vue'
 import TotalsCard from '../components/TotalsCard.vue'
-import { useCartValidation, usePaymentProviders, usePlaceOrder, useStartPayment } from '../queries'
+import {
+  useCartValidation,
+  useGiftingSettings,
+  usePaymentProviders,
+  usePlaceOrder,
+  useStartPayment,
+} from '../queries'
 import { providerName } from '../services/checkout'
 import {
   clearPaymentHandoff,
@@ -27,12 +34,14 @@ import {
   stashForPaymentRedirect,
 } from '../services/orderAccess'
 import { newIdempotencyKey } from '../services/orders'
-import type {
-  DeliveryAddress,
-  Money,
-  PaymentProviderId,
-  PlaceOrderRequest,
-  ShippingQuote,
+import {
+  GIFT_LIMITS,
+  type DeliveryAddress,
+  type GiftDetails,
+  type Money,
+  type PaymentProviderId,
+  type PlaceOrderRequest,
+  type ShippingQuote,
 } from '../types'
 import { COUNTRIES, countryName, formatMoney } from '../utils'
 
@@ -43,6 +52,8 @@ import { COUNTRIES, countryName, formatMoney } from '../utils'
  * page. Guests are welcome; their order token crosses the redirect in sessionStorage
  * (services/orderAccess.ts). A code that can't apply at placement answers 422 `/couponCode`: its
  * message shows with "Remove code". A fully discounted order is paid at placement (no provider).
+ * Gifting (phase 3): "This order is a gift" (hidden when GET /gifting says it's off) sends `gift`
+ * (recipient, optional email and message, hide prices); the address is then the recipient's.
  */
 const router = useRouter()
 const toast = useToast()
@@ -61,6 +72,12 @@ interface Details {
   city: string
   postcode: string
   countryCode: string
+  /** Gift option (phase 3). */
+  isGift: boolean
+  recipientName: string
+  recipientEmail: string
+  giftMessage: string
+  hidePrices: boolean
 }
 function savedDetails(): Partial<Details> {
   try {
@@ -77,8 +94,20 @@ const form = reactive<Details>({
   city: '',
   postcode: '',
   countryCode: '',
+  isGift: false,
+  recipientName: '',
+  recipientEmail: '',
+  giftMessage: '',
+  hidePrices: true,
   ...savedDetails(),
 })
+
+// --- Gift option (phase 3) ----------------------------------------------------------------------
+
+const gifting = useGiftingSettings()
+/** Only offered when the store has gifting on (the API refuses `gift` otherwise). */
+const giftAvailable = computed(() => gifting.data.value?.giftingEnabled === true)
+const isGift = computed(() => giftAvailable.value && form.isGift)
 watch(
   form,
   (value) => {
@@ -113,6 +142,16 @@ function validate(): Record<string, string> {
   if (form.city.trim().length < 2) next.city = 'Enter your city.'
   if (form.postcode.trim().length < 3) next.postcode = 'Enter your postcode.'
   if (!form.countryCode) next.country = 'Choose your country.'
+  if (isGift.value) {
+    const name = form.recipientName.trim()
+    if (name.length < 2) next.recipientName = 'Enter the recipient’s name.'
+    else if (name.length > GIFT_LIMITS.recipientName)
+      next.recipientName = `Up to ${GIFT_LIMITS.recipientName} characters.`
+    if (form.recipientEmail.trim() && !EMAIL.test(form.recipientEmail.trim()))
+      next.recipientEmail = 'Enter a valid email address, or leave it empty.'
+    if (form.giftMessage.length > GIFT_LIMITS.message)
+      next.giftMessage = `Up to ${GIFT_LIMITS.message} characters.`
+  }
   return next
 }
 watch(form, () => {
@@ -222,6 +261,9 @@ const POINTER_FIELDS: Record<string, string> = {
   city: 'city',
   postcode: 'postcode',
   country: 'country',
+  recipientName: 'recipientName',
+  recipientEmail: 'recipientEmail',
+  message: 'giftMessage',
 }
 
 const submitLabel = computed(() => {
@@ -276,6 +318,7 @@ async function submit() {
   }
   if (quote.value?.quoteToken) payload.shippingQuote = quote.value.quoteToken
   if (couponCode.value) payload.couponCode = couponCode.value
+  if (isGift.value) payload.gift = giftPayload()
   // Checking out again unchanged after a cancelled payment pays the order already created.
   const signature = JSON.stringify({ ...payload, shippingQuote: undefined })
   const reuse = pendingOrderFor(signature)
@@ -295,6 +338,17 @@ async function submit() {
       }
       errors.value = fieldErrors
       if (Object.keys(fieldErrors).length) scrollToError()
+    }
+    if (
+      fieldError(error, 'gift') ||
+      (error instanceof ServiceError && error.code === 'gifting_disabled')
+    ) {
+      // Gifting was switched off since the page loaded: drop the option and say so.
+      form.isGift = false
+      void gifting.refetch()
+      formError.value =
+        'Gift orders aren’t available right now, so the gift option has been removed. Check the address and place your order again.'
+      return
     }
     const couponProblem = fieldError(error, 'couponCode')
     if (couponProblem) {
@@ -351,6 +405,16 @@ function onPageShow(event: PageTransitionEvent) {
 }
 onMounted(() => window.addEventListener('pageshow', onPageShow))
 onBeforeUnmount(() => window.removeEventListener('pageshow', onPageShow))
+
+function giftPayload(): GiftDetails {
+  const gift: GiftDetails = {
+    recipientName: form.recipientName.trim(),
+    hidePrices: form.hidePrices,
+  }
+  if (form.recipientEmail.trim()) gift.recipientEmail = form.recipientEmail.trim()
+  if (form.giftMessage.trim()) gift.message = form.giftMessage.trim()
+  return gift
+}
 
 const countryOptions = COUNTRIES
 </script>
@@ -470,8 +534,96 @@ const countryOptions = COUNTRIES
           </div>
         </section>
 
+        <section
+          v-if="giftAvailable"
+          class="info-card ops-panel shop-gift-option"
+          aria-labelledby="shop-gift-title"
+        >
+          <h2 id="shop-gift-title">Gift</h2>
+          <label class="people-check">
+            <input v-model="form.isGift" type="checkbox" />
+            <span>
+              <strong>This order is a gift</strong>
+              <small>We ship it to the person you’re gifting, with your message.</small>
+            </span>
+          </label>
+          <div v-if="form.isGift" class="shop-fields-grid">
+            <div class="people-field">
+              <FloatLabel class="checkout-float-label" variant="in">
+                <InputText
+                  id="checkout-recipient-name"
+                  v-model="form.recipientName"
+                  autocomplete="off"
+                  :maxlength="GIFT_LIMITS.recipientName"
+                  :invalid="Boolean(errors.recipientName)"
+                  :aria-invalid="Boolean(errors.recipientName)"
+                />
+                <label for="checkout-recipient-name">Recipient’s name</label>
+              </FloatLabel>
+              <small v-if="errors.recipientName" class="ops-field-error">{{
+                errors.recipientName
+              }}</small>
+            </div>
+            <div class="people-field">
+              <FloatLabel class="checkout-float-label" variant="in">
+                <InputText
+                  id="checkout-recipient-email"
+                  v-model="form.recipientEmail"
+                  type="email"
+                  autocomplete="off"
+                  :invalid="Boolean(errors.recipientEmail)"
+                  :aria-invalid="Boolean(errors.recipientEmail)"
+                  aria-describedby="checkout-recipient-email-note"
+                />
+                <label for="checkout-recipient-email">Recipient’s email (optional)</label>
+              </FloatLabel>
+              <small v-if="errors.recipientEmail" class="ops-field-error">{{
+                errors.recipientEmail
+              }}</small>
+              <small v-else id="checkout-recipient-email-note" class="shop-field-hint"
+                >We email them once, when it ships, with your message and the tracking number. Never
+                any prices.</small
+              >
+            </div>
+            <div class="people-field shop-field-wide">
+              <FloatLabel class="checkout-float-label" variant="in">
+                <Textarea
+                  id="checkout-gift-message"
+                  v-model="form.giftMessage"
+                  rows="3"
+                  auto-resize
+                  :maxlength="GIFT_LIMITS.message"
+                  :invalid="Boolean(errors.giftMessage)"
+                  :aria-invalid="Boolean(errors.giftMessage)"
+                  aria-describedby="checkout-gift-message-count"
+                />
+                <label for="checkout-gift-message">Your message (optional)</label>
+              </FloatLabel>
+              <small v-if="errors.giftMessage" class="ops-field-error">{{
+                errors.giftMessage
+              }}</small>
+              <small id="checkout-gift-message-count" class="shop-field-count"
+                >{{ form.giftMessage.length }} / {{ GIFT_LIMITS.message }}</small
+              >
+            </div>
+            <label class="people-check shop-field-wide">
+              <input v-model="form.hidePrices" type="checkbox" />
+              <span>
+                <strong>Hide prices in the parcel</strong>
+                <small>No prices on the packing slip or anything else in the box.</small>
+              </span>
+            </label>
+          </div>
+        </section>
+
         <section class="info-card ops-panel" aria-labelledby="shop-address-title">
-          <h2 id="shop-address-title">Delivery address</h2>
+          <h2 id="shop-address-title">
+            {{ isGift ? 'Recipient’s address' : 'Delivery address' }}
+          </h2>
+          <p v-if="isGift" class="settings-note">
+            <i class="pi pi-gift" aria-hidden="true"></i>
+            <span>Where we deliver the gift. Your contact details stay on the order.</span>
+          </p>
           <div class="shop-fields-grid">
             <div class="people-field shop-field-wide">
               <FloatLabel class="checkout-float-label" variant="in">

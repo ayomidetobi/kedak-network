@@ -2601,3 +2601,121 @@ button.ops-row.ops-audit-open:hover {
     text-align: right;
   }
 }
+
+/* Shop gifting (/ops/shop/gifting) and the product form's Pro months */
+.ops-field-hint {
+  display: block;
+  margin-top: 4px;
+  color: var(--kedak-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.ops-gifting-form {
+  display: grid;
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.ops-gifting-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.ops-gifting-toggle label {
+  display: grid;
+  gap: 2px;
+  cursor: pointer;
+}
+
+.ops-gifting-toggle strong {
+  font-size: 14px;
+}
+
+.ops-gifting-toggle small {
+  color: var(--kedak-secondary);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.ops-gifting-months {
+  max-width: 320px;
+}
+
+.ops-gifting-months .p-inputtext {
+  width: 100%;
+}
+
+.ops-gift-code-head,
+.ops-gift-code-row .ops-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) 7.5rem minmax(0, 1.3fr) 5.5rem;
+  gap: 16px;
+  align-items: center;
+}
+
+.ops-gift-code-row .ops-row:hover {
+  background: transparent;
+}
+
+.ops-gift-code-head {
+  margin-top: 6px;
+  padding: 0 0 8px;
+  border-bottom: 1px solid var(--kedak-border);
+  color: var(--kedak-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ops-gift-code-row .ops-row-meta {
+  text-align: left;
+}
+
+.ops-gift-code-row .ops-row-meta small,
+.ops-gift-code-dates small {
+  white-space: normal;
+}
+
+.ops-gift-code-row .ops-row-main a {
+  color: var(--accent-text);
+}
+
+.ops-gift-code-action {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 760px) {
+  .ops-gift-code-head {
+    display: none;
+  }
+
+  .ops-gift-code-row .ops-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 6px;
+  }
+
+  .ops-gift-code-product {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .ops-gift-code-status {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+
+  .ops-gift-code-dates {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  .ops-gift-code-action {
+    grid-column: 2;
+    grid-row: 3;
+  }
+}

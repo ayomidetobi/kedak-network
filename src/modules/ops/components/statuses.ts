@@ -1,4 +1,5 @@
 import type { CouponStatus, RedemptionStatus } from '../services/coupons'
+import type { StaffGiftCodeStatus } from '../services/gifting'
 import type {
   AccountStatus,
   CardStatus,
@@ -9,7 +10,8 @@ import type {
 
 /** Badge colours: ok = green, info = blue, warn = amber, danger = red, neutral = grey. */
 export type StatusTone = 'ok' | 'info' | 'warn' | 'danger' | 'neutral'
-export type StatusKind = 'account' | 'card' | 'subscription' | 'demo' | 'coupon' | 'redemption'
+export type StatusKind =
+  'account' | 'card' | 'subscription' | 'demo' | 'coupon' | 'redemption' | 'gift'
 
 interface StatusMeta {
   label: string
@@ -55,6 +57,12 @@ export const STATUS_META = {
     redeemed: { label: 'Redeemed', tone: 'ok', icon: 'pi pi-check-circle' },
     released: { label: 'Released', tone: 'neutral', icon: 'pi pi-replay' },
   } satisfies Record<RedemptionStatus, StatusMeta>,
+  gift: {
+    issued: { label: 'Issued', tone: 'info', icon: 'pi pi-gift' },
+    redeemed: { label: 'Redeemed', tone: 'ok', icon: 'pi pi-check-circle' },
+    void: { label: 'Void', tone: 'danger', icon: 'pi pi-ban' },
+    expired: { label: 'Expired', tone: 'neutral', icon: 'pi pi-clock' },
+  } satisfies Record<StaffGiftCodeStatus, StatusMeta>,
 } as const
 
 export function statusMeta(kind: StatusKind, status: string): StatusMeta {

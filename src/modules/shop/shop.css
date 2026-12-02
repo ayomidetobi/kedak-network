@@ -755,3 +755,151 @@ a.shop-tile-link:focus-visible {
 .shop-my-order-discount {
   color: var(--accent-text, var(--accent)) !important;
 }
+
+/* Gifting (shop phase 3): bundle badge, checkout gift option, order gift block and codes */
+.shop-gift-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: 999px;
+  background: var(--kedak-copper-panel-background);
+  color: var(--kedak-copper-panel-text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.shop-gift-badge .pi {
+  font-size: 12px;
+}
+
+.shop-tile-media {
+  position: relative;
+}
+
+.shop-tile-gift {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  max-width: calc(100% - 20px);
+  background: var(--kedak-surface);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
+}
+
+.shop-product-price-row {
+  flex-wrap: wrap;
+}
+
+.shop-gift-note {
+  margin: 0 0 16px;
+}
+
+.shop-field-hint,
+.shop-field-count {
+  display: block;
+  margin-top: 4px;
+  color: var(--kedak-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.shop-field-count {
+  text-align: right;
+}
+
+.shop-gift-option {
+  display: grid;
+  gap: 14px;
+}
+
+.shop-gift-option h2 {
+  margin-bottom: 0;
+}
+
+.shop-gift-option .p-textarea {
+  width: 100%;
+  font: inherit;
+}
+
+.shop-gift-facts {
+  margin-bottom: 12px;
+}
+
+.shop-gift-fact-note {
+  display: block;
+  margin-top: 2px;
+  color: var(--kedak-secondary);
+  font-size: 12px;
+}
+
+.shop-gift-message {
+  margin: 0;
+  padding: 12px 14px;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 10px 10px 0;
+  background: var(--kedak-subtle);
+}
+
+.shop-gift-message p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.shop-gift-code-list {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shop-gift-code {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--kedak-border);
+  border-radius: 12px;
+  background: var(--kedak-surface);
+}
+
+.shop-gift-code .settings-badge {
+  justify-self: start;
+  white-space: nowrap;
+}
+
+.shop-gift-code-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.shop-gift-code-value {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  overflow-wrap: anywhere;
+}
+
+.shop-gift-code-main small {
+  color: var(--kedak-secondary);
+  font-size: 12px;
+}
+
+@media (max-width: 560px) {
+  .shop-gift-code {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .shop-gift-code-main {
+    grid-column: 1 / -1;
+  }
+}

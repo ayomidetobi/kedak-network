@@ -240,6 +240,12 @@ export function isNoOrderAccess(error: unknown): boolean {
   return status === 403 || error.code === 'order_access_token_invalid'
 }
 
+/** Gift-bundle Pro codes to show: the API only sends them once the order is paid. */
+export function visibleGiftCodes(order: Order | null | undefined) {
+  if (!order?.giftCodes?.length || order.payment.status === 'not-collected') return []
+  return order.giftCodes
+}
+
 /** An unpaid order that can still be paid (the API keeps it 30 days). */
 export function canPay(order: Order): boolean {
   return order.payment.status === 'not-collected' && order.status === 'confirmed'

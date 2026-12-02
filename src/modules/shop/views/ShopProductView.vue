@@ -11,6 +11,7 @@ import { errorMessage, NotFoundError } from '../../../services/errors'
 import { useAuthStore } from '../../../stores/auth'
 import { useShopCart } from '../cart'
 import CartButton from '../components/CartButton.vue'
+import GiftBundleBadge from '../components/GiftBundleBadge.vue'
 import PersonalisationForm from '../components/PersonalisationForm.vue'
 import ProductGallery from '../components/ProductGallery.vue'
 import QuantityStepper from '../components/QuantityStepper.vue'
@@ -23,6 +24,7 @@ import {
 } from '../personalisation'
 import { useProduct } from '../queries'
 import { formatMoney } from '../utils'
+import { proMonthsLabel } from '../../../marketing/gift/gift'
 
 /**
  * /shop/:slug: photos, price, summary, what's included, description, the personalisation form
@@ -183,7 +185,16 @@ function addToCart() {
               <i :class="product.inStock ? 'pi pi-check' : 'pi pi-times'" aria-hidden="true"></i>
               {{ product.inStock ? 'In stock' : 'Out of stock' }}
             </span>
+            <GiftBundleBadge v-if="product?.proMonths" :months="product.proMonths" />
           </div>
+          <p v-if="product?.proMonths" class="settings-note shop-gift-note">
+            <i class="pi pi-gift" aria-hidden="true"></i>
+            <span
+              >Includes a code for {{ proMonthsLabel(product.proMonths, 'Kedak Connect Pro') }}.
+              Once your order is paid, the code is on your order page and in your receipt, ready to
+              pass on. <RouterLink :to="{ name: 'gift' }">How gifting works</RouterLink></span
+            >
+          </p>
           <p class="intro-copy shop-product-summary">
             <template v-if="loading"
               ><SkeletonText width="100%" /><br /><SkeletonText width="70%"

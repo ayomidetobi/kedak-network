@@ -32,6 +32,7 @@ import { PRODUCT_LIMITS, type ProductInput } from '../services/shop'
  * One shop product (/ops/shop/products/:slug) or a new one (/ops/shop/products/new): every
  * field, the included bullets, personalisation type, photos, publish toggle and delete (only
  * when never ordered). Admins edit (`canEdit` from the list response); ops staff read.
+ * `proMonths` > 0 makes it a gift bundle: each unit sold issues a Kedak Connect Pro code.
  */
 const route = useRoute()
 const router = useRouter()
@@ -49,7 +50,7 @@ const loadError = computed(() =>
     ? errorMessage(query.error.value, 'The product couldn’t load.')
     : '',
 )
-const currency = computed(() => list.data.value?.currency ?? product.value?.price.currency ?? 'EUR')
+const currency = computed(() => list.data.value?.currency ?? product.value?.price.currency ?? '')
 const canEdit = computed(() => product.value?.canEdit === true || list.data.value?.canEdit === true)
 
 const PERSONALISATIONS = (Object.keys(PERSONALISATION_LABELS) as PersonalisationType[]).map(
@@ -75,6 +76,7 @@ interface FormState {
   isPublished: boolean
   displayOrder: string
   personalisation: PersonalisationType
+  proMonths: string
 }
 const form = reactive<FormState>({
   slug: '',
@@ -87,6 +89,7 @@ const form = reactive<FormState>({
   isPublished: false,
   displayOrder: '0',
   personalisation: 'none',
+  proMonths: '0',
 })
 function fill() {
   const p = product.value
@@ -102,6 +105,7 @@ function fill() {
     isPublished: p.isPublished,
     displayOrder: String(p.displayOrder),
     personalisation: p.personalisation,
+    proMonths: String(p.proMonths ?? 0),
   })
 }
 const dirty = ref(false)
@@ -124,6 +128,9 @@ function validate(): Record<string, string> {
     errors.priceAmount = 'Enter a price, e.g. 29.00.'
   else if (form.isPublished && price === 0) errors.isPublished = 'Set a price before publishing.'
   if (!/^-?\d+$/.test(form.displayOrder.trim())) errors.displayOrder = 'A whole number.'
+  const months = form.proMonths.trim()
+  if (!/^\d+$/.test(months) || Number(months) > PRODUCT_LIMITS.proMonthsMax)
+    errors.proMonths = `A whole number from 0 to ${PRODUCT_LIMITS.proMonthsMax}.`
   if (form.included.some((item) => item.trim().length > PRODUCT_LIMITS.includedItem))
     errors.included = `Each line up to ${PRODUCT_LIMITS.includedItem} characters.`
   return errors
@@ -141,6 +148,7 @@ function input(): ProductInput {
     isPublished: form.isPublished,
     displayOrder: Number(form.displayOrder.trim()),
     personalisation: form.personalisation,
+    proMonths: Number(form.proMonths.trim()),
   }
 }
 
@@ -379,7 +387,27 @@ const readOnly = computed(() => !canEdit.value)
                   err('description')
                 }}</small>
               </div>
-              <div class="people-field ops-shop-wide">
+              <div class="people-field">
+                <FloatLabel class="checkout-float-label" variant="in">
+                  <InputText
+                    id="product-pro-months"
+                    v-model="form.proMonths"
+                    inputmode="numeric"
+                    maxlength="2"
+                    :invalid="Boolean(err('proMonths'))"
+                    aria-describedby="product-pro-months-note"
+                  />
+                  <label for="product-pro-months">Gift bundle: months of Pro included</label>
+                </FloatLabel>
+                <small v-if="err('proMonths')" class="ops-field-error">{{
+                  err('proMonths')
+                }}</small>
+                <small v-else id="product-pro-months-note" class="ops-field-hint"
+                  >0 = not a bundle. Above 0, each unit sold on a paid order issues a Kedak Connect
+                  Pro code.</small
+                >
+              </div>
+              <div class="people-field">
                 <FloatLabel class="checkout-float-label" variant="in">
                   <Select
                     v-model="form.personalisation"
@@ -497,6 +525,15 @@ const readOnly = computed(() => !canEdit.value)
               <dd>
                 <SkeletonText v-if="!product" width="3rem" />
                 <template v-else>{{ formatMoney(product.price) }}</template>
+              </dd>
+            </div>
+            <div>
+              <dt>Gift bundle</dt>
+              <dd>
+                <SkeletonText v-if="!product" width="6rem" />
+                <template v-else>{{
+                  product.proMonths ? `${product.proMonths} months of Pro` : 'No'
+                }}</template>
               </dd>
             </div>
             <div>

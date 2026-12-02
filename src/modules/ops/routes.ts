@@ -138,6 +138,13 @@ export const opsRoutes: RouteRecordRaw[] = [
           navParent: 'ops-shop-orders',
         },
       },
+      // Shop gifting (phase 3): settings and Pro gift codes; admins edit, ops read (canEdit).
+      {
+        path: 'shop/gifting',
+        name: 'ops-shop-gifting',
+        component: () => import('./views/OpsShopGiftingView.vue'),
+        meta: { title: 'Gifting', requiresAuth: true, staffRoles: OPS_AND_ADMIN },
+      },
       // Shop coupons (phase 2): admins edit, ops read (canEdit).
       {
         path: 'shop/coupons',

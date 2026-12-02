@@ -1385,3 +1385,12 @@ a.connect-mini-row:hover strong {
   gap: 12px;
   width: min(100%, 420px);
 }
+
+/* Plans: Pro from a gift code */
+.plans-gift-pro {
+  margin-top: 8px;
+}
+
+.plans-current .plans-gift-link {
+  margin-top: 12px;
+}

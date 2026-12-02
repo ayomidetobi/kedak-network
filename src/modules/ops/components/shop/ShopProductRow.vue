@@ -62,6 +62,9 @@ const props = withDefaults(defineProps<{ product?: StaffProduct | null; loading?
           <span v-if="!props.product.inStock" class="ops-badge is-warn">
             <i class="pi pi-times" aria-hidden="true"></i>Out of stock
           </span>
+          <span v-if="props.product.proMonths" class="ops-badge is-info">
+            <i class="pi pi-gift" aria-hidden="true"></i>{{ props.product.proMonths }} mo Pro
+          </span>
         </template>
       </span>
       <span class="ops-row-meta ops-shop-orders">

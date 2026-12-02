@@ -7,6 +7,8 @@ import PageHeader from '../../../components/PageHeader.vue'
 import TextLink from '../../../components/TextLink.vue'
 import { errorMessage } from '../../../services/errors'
 import { useShopCart } from '../cart'
+import GiftCodesCard from '../components/GiftCodesCard.vue'
+import OrderGiftCard from '../components/OrderGiftCard.vue'
 import OrderLines from '../components/OrderLines.vue'
 import OrderLookupForm from '../components/OrderLookupForm.vue'
 import PayNowPanel from '../components/PayNowPanel.vue'
@@ -20,7 +22,7 @@ import {
   restoreAfterPaymentRedirect,
 } from '../services/orderAccess'
 import type { Order } from '../types'
-import { canPay, isNoOrderAccess, paymentLabel } from '../utils'
+import { canPay, isNoOrderAccess, paymentLabel, visibleGiftCodes } from '../utils'
 
 /**
  * /shop/checkout/return?order={ref}&payment=return|cancelled — where Stripe/Paystack send the
@@ -97,6 +99,8 @@ watch(
   },
   { immediate: true },
 )
+
+const giftCodes = computed(() => visibleGiftCodes(order.value))
 
 const firstName = computed(() => order.value?.customerName.split(' ')[0] ?? '')
 const title = computed(() => {
@@ -185,6 +189,7 @@ function onFound(found: Order) {
     <div v-else-if="reference && (loading || order)" class="order-layout">
       <div class="order-primary">
         <PayNowPanel v-if="order && canPay(order) && state !== 'confirming'" :order="order" />
+        <GiftCodesCard v-if="giftCodes.length" :codes="giftCodes" />
         <OrderLines :lines="order?.lines ?? []" :loading="!order" />
         <section class="info-card ops-panel" aria-labelledby="shop-next-title">
           <h2 id="shop-next-title">What happens next</h2>
@@ -199,7 +204,11 @@ function onFound(found: Order) {
             </li>
             <li>
               <i class="pi pi-truck" aria-hidden="true"></i>
-              <span>We ship with tracked delivery and email you the tracking number.</span>
+              <span v-if="order?.gift"
+                >We ship to {{ order.gift.recipientName }} with tracked delivery and email you the
+                tracking number.</span
+              >
+              <span v-else>We ship with tracked delivery and email you the tracking number.</span>
             </li>
           </ol>
         </section>
@@ -232,6 +241,7 @@ function onFound(found: Order) {
           />
           <TextLink :to="{ name: 'shop' }">Continue shopping</TextLink>
         </TotalsCard>
+        <OrderGiftCard v-if="order?.gift" :gift="order.gift" />
       </aside>
     </div>
   </main>

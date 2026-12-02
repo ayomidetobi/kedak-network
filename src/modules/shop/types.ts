@@ -30,6 +30,8 @@ export interface Product {
   inStock: boolean
   personalisation: PersonalisationType
   images: ProductImage[]
+  /** Gifting (phase 3): months of Kedak Connect Pro included; > 0 = a gift bundle. */
+  proMonths: number
 }
 
 /** `name-logo`: at least one of the two. `name` ≤ 22 characters (printed / engraved). */
@@ -160,6 +162,8 @@ export interface PlaceOrderRequest {
   shippingQuote?: string
   /** 422 pointer /couponCode (code = the CouponIssue) when it can't apply at placement. */
   couponCode?: string
+  /** Gifting (phase 3): deliveryAddress is then the recipient's. 422 /gift gifting_disabled. */
+  gift?: GiftDetails
 }
 
 export interface ShippingQuote {
@@ -274,6 +278,10 @@ export interface Order {
   payment: { status: PaymentStatus; provider?: string | null }
   cancellation?: OrderCancellation
   refund?: OrderRefund
+  /** Gifting (phase 3, owner + staff only). */
+  gift?: GiftDetails | null
+  /** Gifting (phase 3): Pro codes of gift-bundle lines; [] until the order is paid. */
+  giftCodes?: OrderGiftCode[]
   /** Assumed addition: the carrier tracking number once dispatched (customer view). */
   trackingNumber?: string | null
   trackingUrl?: string | null
@@ -329,3 +337,60 @@ export const CANCEL_REASONS = [
 ] as const
 export type CancelReason = (typeof CANCEL_REASONS)[number]
 export const REASON_NEEDING_DETAILS: CancelReason = 'Something else'
+
+// --- Gifting (shop phase 3) --------------------------------------------------------------------
+
+/**
+ * The gift option at checkout (recipientName 1–150, message ≤ 300, hidePrices defaults to true);
+ * also the order's `gift` block (null when the order isn't a gift).
+ */
+export interface GiftDetails {
+  recipientName: string
+  recipientEmail?: string | null
+  message?: string | null
+  hidePrices: boolean
+}
+
+export type GiftCodeStatus = 'issued' | 'redeemed' | 'void' | 'expired'
+
+/** A Pro code on the buyer's order. */
+export interface OrderGiftCode {
+  code: string
+  proMonths: number
+  status: GiftCodeStatus
+  expiresAt: string
+}
+
+/** GET /gifting (public, cached). */
+export interface GiftingSettings {
+  giftingEnabled: boolean
+  giftCodeValidMonths: number
+  currency: string
+}
+
+/** GET /connect/gifts/{code} (public): what a code is, before sign-in. */
+export interface GiftCodePreview {
+  code: string
+  proMonths: number
+  status: GiftCodeStatus
+  expiresAt: string
+}
+
+/** POST /connect/gifts/redeem. */
+export interface GiftRedemption {
+  code: string
+  proMonths: number
+  proStartsAt: string
+  proEndsAt: string
+  plan: 'pro'
+}
+
+/** GET /connect/me/gifts: the signed-in user's redeemed gifts. */
+export interface MyGift {
+  code: string
+  proMonths: number
+  proStartsAt: string
+  proEndsAt: string
+}
+
+export const GIFT_LIMITS = { recipientName: 150, message: 300 }

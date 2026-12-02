@@ -1,216 +1,253 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import FloatLabel from 'primevue/floatlabel'
 import InputText from 'primevue/inputtext'
-import Textarea from 'primevue/textarea'
+import { useToast } from 'primevue/usetoast'
 import BrandMark from '../components/BrandMark.vue'
-import PendingIntegration from '../components/PendingIntegration.vue'
+import NoticePanel from '../components/NoticePanel.vue'
 import TextLink from '../components/TextLink.vue'
 import MarketingFaq from '../marketing/components/MarketingFaq.vue'
 import SectionHeading from '../marketing/components/SectionHeading.vue'
+import GiftBundleCard from '../marketing/gift/GiftBundleCard.vue'
 import GiftCardVisual from '../marketing/gift/GiftCardVisual.vue'
-import GiftOptionCard from '../marketing/gift/GiftOptionCard.vue'
-import GiftSegmented from '../marketing/gift/GiftSegmented.vue'
-import {
-  BUNDLE_PRO_MONTHS,
-  CURRENCIES,
-  DELIVERY_REGIONS,
-  GBP_NOTE,
-  GIFT_MAILTO,
-  PRO_DURATIONS,
-  SHOP_URL,
-  VOUCHER_AMOUNTS,
-  VOUCHER_VALID_MONTHS,
-  isGiftCode,
-  money,
-  normaliseGiftCode,
-  proPrice,
-  type GiftCurrency,
-  type ProMonths,
-  type VoucherFormat,
-} from '../marketing/gift/gift'
+import { isGiftCode, normaliseGiftCode, proMonthsLabel } from '../marketing/gift/gift'
 import type { FaqItem } from '../marketing/types'
-import { usePublicPlans } from '../queries/plans'
+import { useShopCart } from '../modules/shop/cart'
+import {
+  useGiftCodePreview,
+  useGiftingSettings,
+  useProducts,
+  useRedeemGift,
+} from '../modules/shop/queries'
+import { GIFT_ERROR_COPY, giftErrorCopy } from '../modules/shop/services/gifting'
+import type { GiftRedemption, Product } from '../modules/shop/types'
+import { errorMessage, NotFoundError } from '../services/errors'
+import { useAuthStore } from '../stores/auth'
+import { formatDate } from '../utils/format'
 
-/** Public Gift page. Purchases and redemption need the API, so they explain that, never fake it. */
+/**
+ * Public Gift page (/gift), on the shop's real data: gift bundles (published products with
+ * `proMonths` > 0, priced in the store currency by the API), the gift option at checkout (only
+ * mentioned as available when GET /gifting has it on), how it works, redeeming a Pro gift code
+ * and the FAQ. Redeem: a complete code is previewed (GET /connect/gifts/{code}); signed in it is
+ * redeemed (POST /connect/gifts/redeem); signed out, log in or sign up keeps the code
+ * (/login?redirect=/gift?code=…).
+ */
+const route = useRoute()
+const router = useRouter()
+const toast = useToast()
+const auth = useAuthStore()
+const cart = useShopCart()
 
-// --- Currency (remembered; defaults to GBP for en-GB browsers) ---
-const STORAGE_KEY = 'kedak-gift-currency'
-usePublicPlans() // gift prices follow the current Pro price
+// --- Data -----------------------------------------------------------------------------------------
 
-function initialCurrency(): GiftCurrency {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY)
-    if (saved === 'EUR' || saved === 'GBP') return saved
-  } catch {
-    // Storage can be blocked; fall through to the browser language.
+const productsQuery = useProducts()
+const bundles = computed(() =>
+  (productsQuery.data.value ?? []).filter((product) => (product.proMonths ?? 0) > 0),
+)
+const bundlesError = computed(() =>
+  productsQuery.isError.value
+    ? errorMessage(productsQuery.error.value, 'Gift bundles couldn’t load.')
+    : '',
+)
+const gifting = useGiftingSettings()
+const giftingOn = computed(() => gifting.data.value?.giftingEnabled === true)
+const giftingOff = computed(() => gifting.data.value?.giftingEnabled === false)
+const validMonths = computed(() => gifting.data.value?.giftCodeValidMonths ?? null)
+
+function addToCart(product: Product) {
+  const added = cart.add({
+    slug: product.slug,
+    name: product.name,
+    imageUrl: product.images[0]?.url ?? null,
+    type: product.personalisation,
+    personalisation: null,
+    logo: null,
+    quantity: 1,
+    unitPrice: product.price,
+  })
+  if (!added) {
+    toast.add({
+      severity: 'warn',
+      summary: 'Your cart is full',
+      detail: 'Check out or remove something first.',
+      life: 4000,
+    })
+    return
   }
-  const language = typeof navigator === 'undefined' ? '' : navigator.language
-  return language.toLowerCase() === 'en-gb' ? 'GBP' : 'EUR'
+  toast.add({ severity: 'success', summary: `${product.name} added to your cart`, life: 2400 })
+  void router.push({ name: 'shop-cart' })
 }
 
-const currency = ref<GiftCurrency>(initialCurrency())
-watch(currency, (value) => {
-  try {
-    localStorage.setItem(STORAGE_KEY, value)
-  } catch {
-    // Not remembering is fine.
-  }
+// --- Redeem ---------------------------------------------------------------------------------------
+
+const redeemRef = ref<HTMLElement | null>(null)
+const initialCode = typeof route.query.code === 'string' ? normaliseGiftCode(route.query.code) : ''
+const code = ref(initialCode)
+const touched = ref(Boolean(initialCode))
+const complete = computed(() => isGiftCode(code.value))
+const formatError = computed(() =>
+  touched.value && code.value && !complete.value
+    ? 'Gift codes look like KDG-AB23-CD45: KDG, then two groups of four letters and numbers.'
+    : '',
+)
+
+const preview = useGiftCodePreview(() => (complete.value ? code.value : null))
+const previewData = computed(() => (complete.value ? (preview.data.value ?? null) : null))
+const previewChecking = computed(
+  () => complete.value && preview.isFetching.value && !previewData.value,
+)
+const previewError = computed(() => {
+  if (!complete.value || !preview.isError.value) return ''
+  const error = preview.error.value
+  if (error instanceof NotFoundError) return GIFT_ERROR_COPY.gift_not_found!
+  return giftErrorCopy(error) || errorMessage(error, 'We couldn’t check that code.')
 })
-
-const currencyOptions = CURRENCIES.map((c) => ({ value: c.code, label: c.label }))
-const isGbp = computed(() => currency.value === 'GBP')
-
-// --- Selections ---
-const voucherIndex = ref(1)
-const voucherFormat = ref<VoucherFormat>('digital')
-const proMonths = ref<ProMonths>(12)
-const bundleIndex = ref(1)
-
-const amountOptions = computed(() =>
-  VOUCHER_AMOUNTS[currency.value].map((amount, index) => ({
-    value: index,
-    label: money(amount, currency.value),
-  })),
-)
-const formatOptions: { value: VoucherFormat; label: string }[] = [
-  { value: 'digital', label: 'Digital' },
-  { value: 'printed', label: 'Gift box' },
-]
-const durationOptions = PRO_DURATIONS.map((months) => ({
-  value: months,
-  label: `${months} months`,
-}))
-
-const voucherAmount = computed(() => VOUCHER_AMOUNTS[currency.value][voucherIndex.value]!)
-const bundleVoucherAmount = computed(() => VOUCHER_AMOUNTS[currency.value][bundleIndex.value]!)
-const proCost = computed(() => proPrice(proMonths.value, currency.value))
-const bundleProCost = computed(() => proPrice(BUNDLE_PRO_MONTHS, currency.value))
-const bundleTotal = computed(() => bundleVoucherAmount.value + bundleProCost.value)
-
-const proPriceText = computed(
-  () => `${isGbp.value ? '≈ ' : ''}${money(proCost.value, currency.value)}`,
-)
-const bundleTotalText = computed(
-  () => `${isGbp.value ? '≈ ' : ''}${money(bundleTotal.value, currency.value)}`,
-)
-
-// --- Pending purchase explanation ---
-const chosen = ref('')
-const pendingRef = ref<HTMLElement | null>(null)
-
-async function buy(summary: string) {
-  chosen.value = summary
-  await nextTick()
-  pendingRef.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+const STATUS_COPY: Record<string, { title: string; text: string }> = {
+  redeemed: {
+    title: 'This code has already been redeemed',
+    text: 'Each code works once. If it was meant for you, ask the person who gave it to you.',
+  },
+  void: {
+    title: 'This code is no longer valid',
+    text: 'The order it came with was cancelled or refunded. Ask the person who gave it to you.',
+  },
+  expired: {
+    title: 'This code has expired',
+    text: 'Gift codes can be redeemed until their expiry date.',
+  },
 }
+const unusable = computed(() =>
+  previewData.value && previewData.value.status !== 'issued'
+    ? (STATUS_COPY[previewData.value.status] ?? {
+        title: 'This code can’t be redeemed',
+        text: '',
+      })
+    : null,
+)
+const redeemable = computed(() => previewData.value?.status === 'issued')
 
-const voucherSummary = computed(
-  () =>
-    `${money(voucherAmount.value, currency.value)} Kedak gift voucher (${
-      voucherFormat.value === 'digital' ? 'digital' : 'printed in a gift box'
-    })`,
-)
-const proSummary = computed(
-  () => `${proMonths.value} months of Kedak Connect Pro (${proPriceText.value})`,
-)
-const bundleSummary = computed(
-  () =>
-    `${money(bundleVoucherAmount.value, currency.value)} voucher with ${BUNDLE_PRO_MONTHS} months of Pro (${bundleTotalText.value})`,
-)
-
-// --- Message preview (local only) ---
-const recipient = ref('')
-const sender = ref('')
-const message = ref('')
-const MAX_MESSAGE = 220
-const previewMessage = computed(
-  () => message.value.trim() || 'Happy birthday. Here is something to keep for years to come.',
-)
-
-// --- Redeem ---
-const code = ref('')
-const touched = ref(false)
-const redeemRequested = ref(false)
-const codeValid = computed(() => isGiftCode(code.value))
-const codeError = computed(() => {
-  if (!touched.value || !code.value || codeValid.value) return ''
-  return 'Gift codes look like KDG-AB12-CD34.'
-})
+const redeem = useRedeemGift()
+const redeemed = ref<GiftRedemption | null>(null)
+const redeemError = ref('')
 
 function onCodeInput(value: string | undefined) {
-  const raw = value ?? ''
-  code.value = raw ? normaliseGiftCode(raw) : ''
-  redeemRequested.value = false
+  code.value = normaliseGiftCode(value ?? '')
+  redeemError.value = ''
+  redeem.reset()
 }
 
-function redeem() {
+/** Where to come back after signing in or up: this page, with the code. */
+const returnPath = computed(
+  () =>
+    router.resolve({ name: 'gift', query: complete.value ? { code: code.value } : {} }).fullPath,
+)
+
+async function submit() {
   touched.value = true
-  redeemRequested.value = codeValid.value
+  if (!complete.value) return
+  if (!auth.isSignedIn) {
+    if (preview.isError.value) void preview.refetch()
+    return
+  }
+  if (!redeemable.value) return
+  redeemError.value = ''
+  try {
+    redeemed.value = await redeem.mutateAsync(code.value)
+    if (route.query.code) void router.replace({ query: {}, hash: '#redeem' })
+  } catch (error) {
+    redeemError.value =
+      giftErrorCopy(error) ||
+      errorMessage(error, 'The code couldn’t be redeemed. Please try again.')
+    void preview.refetch()
+  }
 }
 
-// --- Content ---
+function redeemAnother() {
+  redeemed.value = null
+  code.value = ''
+  touched.value = false
+  redeem.reset()
+  void nextTick(() => document.getElementById('gift-code')?.focus())
+}
+
+// Opened for redeeming (?code= after sign-in, or #redeem): scroll there once the bundles above
+// have rendered, so the section doesn't move away as they load.
+let scrollPending = Boolean(initialCode) || route.hash === '#redeem'
+function scrollToRedeem() {
+  if (!scrollPending || productsQuery.isPending.value) return
+  scrollPending = false
+  void nextTick(() =>
+    requestAnimationFrame(() => redeemRef.value?.scrollIntoView({ block: 'start' })),
+  )
+}
+onMounted(scrollToRedeem)
+watch(() => productsQuery.isPending.value, scrollToRedeem)
+watch(
+  () => route.query.code,
+  (value) => {
+    if (typeof value === 'string' && normaliseGiftCode(value) !== code.value) {
+      code.value = normaliseGiftCode(value)
+      touched.value = true
+    }
+  },
+)
+
+// --- Content --------------------------------------------------------------------------------------
+
 const steps = [
   {
-    icon: 'pi pi-gift',
-    title: 'Choose a gift',
-    text: 'Pick a voucher, a stretch of Kedak Connect Pro, or both together.',
+    icon: 'pi pi-shopping-bag',
+    title: 'Choose',
+    text: 'Pick a gift bundle, or anything in the shop and tick “This order is a gift” at checkout.',
   },
   {
-    icon: 'pi pi-pencil',
-    title: 'Add a message and a date',
-    text: 'Write a few words, then choose when the email arrives or send a gift box to their door.',
+    icon: 'pi pi-truck',
+    title: 'We ship it to them with your message',
+    text: 'Tracked delivery to their address, with your note and the prices left out if you like.',
   },
   {
-    icon: 'pi pi-credit-card',
-    title: 'They redeem it',
-    text: 'The voucher goes towards a metal card in the Kedak shop. Pro unlocks with a code in the app.',
+    icon: 'pi pi-bolt',
+    title: 'They redeem the Pro code',
+    text: 'Bundles come with a Kedak Connect Pro code. They enter it on this page and Pro starts.',
   },
 ]
 
-const benefits = [
-  'Redeemable in the Kedak shop',
-  'Tracked delivery from Lisbon',
-  'Euro and pound pricing',
-]
-
-const faq: FaqItem[] = [
+const faq = computed<FaqItem[]>(() => [
   {
-    question: 'Why can’t I buy someone a card conversion directly?',
+    question: 'How long is a gift code valid?',
+    answer: validMonths.value
+      ? `A code can be redeemed for ${validMonths.value} month${validMonths.value === 1 ? '' : 's'} from the day it is issued. Its expiry date is shown on your order.`
+      : 'Each code has an expiry date, shown on your order next to the code.',
+  },
+  {
+    question: 'When does Pro start?',
     answer:
-      'A Kedak card is made from the recipient’s own bank card, so only they can start that order. A voucher gives them the money towards it, and they choose everything else themselves.',
+      'On the day the code is redeemed, not the day you buy it. It runs for the months in the bundle.',
   },
   {
-    question: 'How long is a gift valid?',
-    answer: `A voucher is valid for ${VOUCHER_VALID_MONTHS} months from the day it is issued. Pro gifts start when the recipient redeems the code, and the code itself stays valid for ${VOUCHER_VALID_MONTHS} months.`,
-  },
-  {
-    question: 'Can the recipient choose the finish of their card?',
+    question: 'What if they already have Pro?',
     answer:
-      'Yes. The voucher is applied at checkout in the Kedak shop, so they pick the finish, artwork and options themselves and pay any difference.',
+      'Gifts stack: a second gift code starts when the first one ends. If they already pay for Pro or Team, their subscription stays as it is.',
   },
   {
-    question: 'What if they don’t have a compatible bank card?',
+    question: 'Do they need a card to redeem it?',
     answer:
-      'The voucher works for any Kedak metal card, and the shop shows which cards can be converted before they order. If a voucher can’t be used, get in touch and we will look at it case by case; the shop’s refund policy applies.',
+      'No. They only need a free Kedak Connect account. There is no card to enter and nothing renews when the gift ends.',
   },
   {
-    question: 'Does Kedak Connect Pro need a Kedak card?',
+    question: 'Where do I find the codes?',
     answer:
-      'No. Pro works with a profile, a QR code or a link. The metal card simply makes sharing in person quicker, which is why the bundle pairs the two.',
+      'Once your order is paid, each bundle’s code is on your order page and in your receipt. Pass it on however you like.',
   },
   {
-    question: 'Are taxes included in the price?',
+    question: 'Can I gift the Team plan?',
     answer:
-      'Prices shown include VAT. Pounds are an indicative conversion for Pro; the amount you pay is confirmed when you order.',
+      'Not yet: gift codes are for Kedak Connect Pro only. For a whole team, see how Kedak Connect works for teams.',
   },
-  {
-    question: 'Can I buy gifts for a whole team?',
-    answer:
-      'For clients, staff or events, a team setup is a better fit than individual gifts. See how Kedak Connect works for teams.',
-  },
-]
+])
 </script>
 
 <template>
@@ -219,145 +256,127 @@ const faq: FaqItem[] = [
       <div class="mk-hero-copy">
         <p class="mk-kicker">
           <span class="mk-kicker-dot" aria-hidden="true"></span>
-          Gifts across Europe and the UK
+          Gifts from the Kedak shop
         </p>
         <h1 id="gift-title" class="mk-hero-title">Give the card people keep.</h1>
         <p class="mk-hero-intro">
-          A Kedak gift turns a bank card into a metal one, and adds a digital profile that makes
-          every introduction easier. Send it by email in a moment, or in a gift box to their door.
+          A Kedak NFC card with months of Kedak Connect Pro makes every introduction easier. We ship
+          it to their door with your message, and they unlock Pro with a code.
         </p>
         <div class="mk-actions">
-          <Button as="a" href="#options" class="kedak-action mk-cta-button" label="Choose a gift" />
-          <TextLink :to="{ name: 'gift', hash: '#how' }">How gifting works</TextLink>
+          <Button
+            as="a"
+            href="#bundles"
+            class="kedak-action mk-cta-button"
+            label="See gift bundles"
+          />
+          <TextLink :to="{ name: 'gift', hash: '#redeem' }">Redeem a gift code</TextLink>
         </div>
         <ul class="mk-trust" aria-label="Good to know">
-          <li v-for="item in benefits" :key="item">
-            <i class="pi pi-check" aria-hidden="true"></i> {{ item }}
-          </li>
+          <li><i class="pi pi-check" aria-hidden="true"></i> Shipped with your message</li>
+          <li><i class="pi pi-check" aria-hidden="true"></i> Prices left out of the parcel</li>
+          <li><i class="pi pi-check" aria-hidden="true"></i> Pro starts when they redeem it</li>
         </ul>
       </div>
       <div class="gf-hero-art"><GiftCardVisual /></div>
     </section>
 
-    <section id="options" class="mk-section" aria-labelledby="options-title">
+    <section id="bundles" class="mk-section" aria-labelledby="bundles-title">
       <SectionHeading
-        id="options-title"
-        eyebrow="GIFT OPTIONS"
-        title="Three ways to give."
-        intro="A voucher for the card, Pro for the profile, or both together. Prices include VAT."
+        id="bundles-title"
+        eyebrow="GIFT BUNDLES"
+        title="A card, with Pro included."
+        intro="Kedak products that come with Kedak Connect Pro. You get one Pro code for each bundle, ready to pass on."
         center
       />
-      <div class="gf-currency">
-        <GiftSegmented v-model="currency" :options="currencyOptions" label="Currency" />
+      <NoticePanel v-if="bundlesError" tone="warning" title="Gift bundles couldn’t load">
+        <p>{{ bundlesError }}</p>
+        <template #actions>
+          <Button
+            class="kedak-action"
+            icon="pi pi-refresh"
+            label="Try again"
+            @click="productsQuery.refetch()"
+          />
+        </template>
+      </NoticePanel>
+      <div v-else-if="productsQuery.isPending.value" class="gf-options" aria-busy="true">
+        <GiftBundleCard v-for="index in 3" :key="index" loading />
       </div>
-      <div class="gf-options">
-        <GiftOptionCard
-          id="gift-voucher"
-          eyebrow="VOUCHER"
-          title="Kedak gift voucher"
-          icon="pi pi-ticket"
-          :price="money(voucherAmount, currency)"
-          :price-note="
-            voucherFormat === 'digital'
-              ? 'Emailed on the date you choose'
-              : 'Delivery shown when you order'
-          "
-          :includes="[
-            'Towards a metal card conversion in the Kedak shop',
-            `Valid for ${VOUCHER_VALID_MONTHS} months`,
-            voucherFormat === 'digital'
-              ? 'Digital: sent by email to the recipient'
-              : 'Printed card in a gift box, tracked from Lisbon',
-          ]"
-          @buy="buy(voucherSummary)"
-        >
-          <div class="gf-control">
-            <span class="gf-control-label">Amount</span>
-            <GiftSegmented v-model="voucherIndex" :options="amountOptions" label="Voucher amount" />
-          </div>
-          <div class="gf-control">
-            <span class="gf-control-label">Delivery</span>
-            <GiftSegmented
-              v-model="voucherFormat"
-              :options="formatOptions"
-              label="Voucher format"
-            />
-          </div>
-        </GiftOptionCard>
-
-        <GiftOptionCard
-          id="gift-pro"
-          eyebrow="KEDAK CONNECT"
-          title="Pro gift"
-          icon="pi pi-bolt"
-          :price="proPriceText"
-          :price-note="isGbp ? 'Indicative, priced in euros' : `For ${proMonths} months`"
-          :includes="[
-            'Up to 5 profiles, unlimited contacts and a photo gallery',
-            'Emailed with a redeem code',
-            'Starts when they redeem it',
-          ]"
-          @buy="buy(proSummary)"
-        >
-          <div class="gf-control">
-            <span class="gf-control-label">Duration</span>
-            <GiftSegmented v-model="proMonths" :options="durationOptions" label="Pro duration" />
-          </div>
-          <p v-if="isGbp" class="gf-fineprint">{{ GBP_NOTE }}</p>
-        </GiftOptionCard>
-
-        <GiftOptionCard
-          id="gift-bundle"
-          eyebrow="BUNDLE"
-          title="Voucher and Pro"
-          icon="pi pi-star"
-          featured
-          :price="bundleTotalText"
-          :price-note="`${money(bundleVoucherAmount, currency)} voucher + ${BUNDLE_PRO_MONTHS} months of Pro`"
-          :includes="[
-            'A voucher towards their metal card',
-            `${BUNDLE_PRO_MONTHS} months of Kedak Connect Pro`,
-            'One email, one message, both gifts',
-          ]"
-          @buy="buy(bundleSummary)"
-        >
-          <div class="gf-control">
-            <span class="gf-control-label">Voucher amount</span>
-            <GiftSegmented
-              v-model="bundleIndex"
-              :options="amountOptions"
-              label="Bundle voucher amount"
-            />
-          </div>
-          <p v-if="isGbp" class="gf-fineprint">{{ GBP_NOTE }}</p>
-        </GiftOptionCard>
+      <div
+        v-else-if="bundles.length"
+        class="gf-options"
+        :class="`has-${Math.min(bundles.length, 3)}`"
+      >
+        <GiftBundleCard
+          v-for="(product, index) in bundles"
+          :key="product.slug"
+          :product="product"
+          :featured="bundles.length > 1 && index === 0"
+          @add="addToCart"
+        />
       </div>
+      <NoticePanel v-else icon="pi pi-gift" title="No gift bundles right now">
+        <p>New bundles are on the way. Anything in the shop can still be sent as a gift.</p>
+        <template #actions>
+          <Button
+            as="router-link"
+            :to="{ name: 'shop' }"
+            class="kedak-action"
+            label="Go to the shop"
+          />
+        </template>
+      </NoticePanel>
+    </section>
 
-      <div v-if="chosen" ref="pendingRef" class="gf-pending">
-        <PendingIntegration feature="Gift purchases">
-          Paying for gifts needs the Kedak API, which isn’t connected yet, so nothing has been
-          ordered. You were looking at: {{ chosen }}.
-          <template #actions>
-            <a class="text-link text-link--forward" :href="GIFT_MAILTO">
-              <span class="text-link-label">Email us to order a gift</span>
-              <svg
-                class="text-link-arrow"
-                width="16"
-                height="16"
-                viewBox="0 0 16 16"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path d="M3 8h10M9 4l4 4-4 4" />
-              </svg>
-            </a>
-          </template>
-        </PendingIntegration>
+    <section id="gift-anything" class="mk-section gf-anything" aria-labelledby="anything-title">
+      <div>
+        <SectionHeading
+          id="anything-title"
+          eyebrow="GIFT ANYTHING"
+          title="Anything in the shop can be a gift."
+          intro="Tick “This order is a gift” at checkout and we send it straight to them."
+        />
+        <div class="mk-actions">
+          <Button
+            as="router-link"
+            :to="{ name: 'shop' }"
+            class="kedak-action mk-cta-button"
+            label="Browse the shop"
+          />
+          <TextLink :to="{ name: 'gift', hash: '#how' }">How it works</TextLink>
+        </div>
       </div>
-      <p v-else class="gf-options-note">
-        Gifts can’t be paid for online yet.
-        <a :href="GIFT_MAILTO">Email us to order a gift</a> and we will arrange it by hand.
-      </p>
+      <div class="gf-anything-panel">
+        <ul class="mk-checks">
+          <li>
+            <i class="pi pi-check" aria-hidden="true"></i>
+            <span>Their name and address, with tracked delivery</span>
+          </li>
+          <li>
+            <i class="pi pi-check" aria-hidden="true"></i>
+            <span>Your message, up to 300 characters</span>
+          </li>
+          <li>
+            <i class="pi pi-check" aria-hidden="true"></i>
+            <span>Prices hidden in the parcel (on unless you turn it off)</span>
+          </li>
+          <li>
+            <i class="pi pi-check" aria-hidden="true"></i>
+            <span>Add their email and we let them know once, when it ships</span>
+          </li>
+        </ul>
+        <p v-if="giftingOff" class="settings-note gf-paused">
+          <i class="pi pi-info-circle" aria-hidden="true"></i>
+          <span
+            >The gift option at checkout is paused right now. Gift bundles are still on sale: order
+            one for yourself and pass the Pro code on.</span
+          >
+        </p>
+        <p v-else-if="giftingOn" class="gf-fineprint">
+          Your receipt and order page stay with you; the parcel carries no invoice.
+        </p>
+      </div>
     </section>
 
     <section id="how" class="mk-section" aria-labelledby="how-title">
@@ -377,135 +396,144 @@ const faq: FaqItem[] = [
       </ol>
     </section>
 
-    <section id="delivery" class="mk-section gf-delivery" aria-labelledby="delivery-title">
-      <div class="gf-delivery-copy">
-        <SectionHeading
-          id="delivery-title"
-          eyebrow="DELIVERY"
-          title="Across Europe and the UK."
-          intro="Digital gifts arrive by email at any time, on the date you pick. Printed vouchers travel tracked from our base in Lisbon, in a gift box if you choose that option."
-        />
-        <ul class="mk-checks">
-          <li>
-            <i class="pi pi-check" aria-hidden="true"></i>
-            <span>Tracking details are emailed once the gift box ships</span>
-          </li>
-          <li>
-            <i class="pi pi-check" aria-hidden="true"></i>
-            <span>Send it straight to the recipient or to yourself to hand over</span>
-          </li>
-          <li>
-            <i class="pi pi-check" aria-hidden="true"></i>
-            <span>Digital gifts can wait for a birthday or an anniversary</span>
-          </li>
-        </ul>
-      </div>
-      <div>
-        <ul class="gf-regions">
-          <li v-for="item in DELIVERY_REGIONS" :key="item.region">
-            <span class="mk-icon-tile" aria-hidden="true"><i :class="item.icon"></i></span>
-            <span class="gf-region-copy">
-              <strong>{{ item.region }}</strong>
-              <span>{{ item.detail }}</span>
-            </span>
-            <span class="gf-region-days">{{ item.days }}</span>
-          </li>
-        </ul>
-        <p class="gf-fineprint">
-          Times are approximate, counted from dispatch, and can vary with the carrier, customs and
-          the season. They are estimates, not guarantees.
-        </p>
-      </div>
-    </section>
-
-    <section id="message" class="mk-section gf-message" aria-labelledby="message-title">
-      <div>
-        <SectionHeading
-          id="message-title"
-          eyebrow="PERSONAL TOUCH"
-          title="Say it in your own words."
-          intro="Write the note that arrives with the gift and preview it here. This is a preview only: nothing is saved or sent."
-        />
-        <div class="gf-form">
-          <div class="people-field">
-            <FloatLabel class="checkout-float-label" variant="in">
-              <InputText
-                id="gift-recipient"
-                v-model="recipient"
-                maxlength="40"
-                autocomplete="off"
-              />
-              <label for="gift-recipient">Recipient’s name</label>
-            </FloatLabel>
-          </div>
-          <div class="people-field">
-            <FloatLabel class="checkout-float-label" variant="in">
-              <InputText id="gift-sender" v-model="sender" maxlength="40" autocomplete="off" />
-              <label for="gift-sender">Your name</label>
-            </FloatLabel>
-          </div>
-          <div class="people-field">
-            <FloatLabel class="checkout-float-label" variant="in">
-              <Textarea
-                id="gift-message"
-                v-model="message"
-                :maxlength="MAX_MESSAGE"
-                rows="4"
-                auto-resize
-              />
-              <label for="gift-message">Your message</label>
-            </FloatLabel>
-            <small class="gf-count">{{ message.length }} / {{ MAX_MESSAGE }}</small>
-          </div>
-        </div>
-      </div>
-      <div class="gf-note-wrap" aria-live="polite">
-        <article class="gf-note" aria-label="Gift message preview">
-          <GiftCardVisual variant="compact" :recipient="recipient.trim()" />
-          <p class="gf-note-hello">
-            {{ recipient.trim() ? `Dear ${recipient.trim()},` : 'Hello,' }}
-          </p>
-          <p class="gf-note-text">{{ previewMessage }}</p>
-          <p class="gf-note-from">
-            {{ sender.trim() ? `With love, ${sender.trim()}` : 'With love' }}
-          </p>
-        </article>
-      </div>
-    </section>
-
-    <section id="redeem" class="mk-section gf-redeem" aria-labelledby="redeem-title">
+    <section
+      id="redeem"
+      ref="redeemRef"
+      class="mk-section gf-redeem"
+      aria-labelledby="redeem-title"
+    >
       <SectionHeading
         id="redeem-title"
         eyebrow="REDEEM A GIFT"
         title="Got a gift code?"
-        intro="Enter the code from your email or gift box. Redeeming opens with the Kedak API, so for now we only check that the code looks right."
+        intro="Enter the code you were given. Pro starts the day you redeem it, and no card is needed."
       />
-      <form class="gf-redeem-form" novalidate @submit.prevent="redeem">
-        <div class="people-field">
-          <FloatLabel class="checkout-float-label" variant="in">
-            <InputText
-              id="gift-code"
-              :model-value="code"
-              autocomplete="off"
-              autocapitalize="characters"
-              spellcheck="false"
-              :invalid="Boolean(codeError)"
-              :aria-describedby="codeError ? 'gift-code-error' : undefined"
-              @update:model-value="onCodeInput"
-              @blur="touched = true"
-            />
-            <label for="gift-code">Gift code (KDG-XXXX-XXXX)</label>
-          </FloatLabel>
-          <small v-if="codeError" id="gift-code-error" class="ops-field-error">{{
-            codeError
-          }}</small>
+
+      <NoticePanel
+        v-if="redeemed"
+        icon="pi pi-check-circle"
+        :title="`Pro is active until ${formatDate(redeemed.proEndsAt)}.`"
+      >
+        <p>
+          {{ proMonthsLabel(redeemed.proMonths, 'Kedak Connect Pro') }} from {{ redeemed.code }}
+          {{ redeemed.proMonths === 1 ? 'is' : 'are' }} now on your account. Enjoy it.
+        </p>
+        <template #actions>
+          <Button
+            as="router-link"
+            :to="{ name: 'dashboard' }"
+            class="kedak-action"
+            label="Open your workspace"
+          />
+          <TextLink :to="{ name: 'plans' }">See your plan</TextLink>
+        </template>
+      </NoticePanel>
+
+      <template v-else>
+        <form class="gf-redeem-form" novalidate @submit.prevent="submit">
+          <div class="people-field">
+            <FloatLabel class="checkout-float-label" variant="in">
+              <InputText
+                id="gift-code"
+                :model-value="code"
+                autocomplete="off"
+                autocapitalize="characters"
+                spellcheck="false"
+                maxlength="16"
+                :invalid="Boolean(formatError)"
+                :aria-describedby="formatError ? 'gift-code-error' : undefined"
+                @update:model-value="onCodeInput"
+                @blur="touched = true"
+              />
+              <label for="gift-code">Gift code (KDG-XXXX-XXXX)</label>
+            </FloatLabel>
+            <small v-if="formatError" id="gift-code-error" class="ops-field-error">{{
+              formatError
+            }}</small>
+          </div>
+          <Button
+            v-if="auth.isSignedIn"
+            type="submit"
+            class="kedak-action"
+            label="Redeem"
+            icon="pi pi-gift"
+            :loading="redeem.isPending.value"
+            :disabled="!redeemable"
+          />
+          <Button
+            v-else
+            type="submit"
+            class="kedak-action"
+            label="Check code"
+            :loading="previewChecking"
+            :disabled="!complete"
+          />
+        </form>
+
+        <div class="gf-redeem-result" aria-live="polite">
+          <NoticePanel v-if="previewChecking" tone="progress" title="Checking your code…">
+            <p>This only takes a moment.</p>
+          </NoticePanel>
+          <NoticePanel
+            v-else-if="previewError"
+            tone="warning"
+            icon="pi pi-exclamation-circle"
+            title="That code didn’t work"
+          >
+            <p>{{ previewError }}</p>
+          </NoticePanel>
+          <NoticePanel
+            v-else-if="unusable"
+            tone="warning"
+            icon="pi pi-exclamation-circle"
+            :title="unusable.title"
+          >
+            <p>{{ unusable.text }}</p>
+          </NoticePanel>
+          <NoticePanel
+            v-else-if="previewData && redeemable"
+            icon="pi pi-gift"
+            :title="`${proMonthsLabel(previewData.proMonths, 'Kedak Connect Pro')}.`"
+          >
+            <p>
+              Valid until {{ formatDate(previewData.expiresAt) }}.
+              <template v-if="auth.isSignedIn"
+                >Redeem it to start Pro on {{ auth.account?.email }} today.</template
+              >
+              <template v-else
+                >Create an account or log in to redeem it. We keep your code for you.</template
+              >
+            </p>
+            <p v-if="redeemError" class="upload-error" role="alert">
+              <i class="pi pi-exclamation-circle" aria-hidden="true"></i
+              ><span>{{ redeemError }}</span>
+            </p>
+            <template v-if="!auth.isSignedIn" #actions>
+              <Button
+                as="router-link"
+                :to="{ name: 'signup', query: { redirect: returnPath } }"
+                class="kedak-action"
+                label="Create an account"
+              />
+              <TextLink :to="{ name: 'login', query: { redirect: returnPath } }"
+                >Log in to redeem</TextLink
+              >
+            </template>
+          </NoticePanel>
+          <p v-if="redeemError && !redeemable" class="upload-error" role="alert">
+            <i class="pi pi-exclamation-circle" aria-hidden="true"></i
+            ><span>{{ redeemError }}</span>
+          </p>
         </div>
-        <Button type="submit" class="kedak-action" label="Redeem gift" :disabled="!codeValid" />
-      </form>
-      <PendingIntegration v-if="redeemRequested" feature="Gift redemption" compact>
-        Redeeming <strong>{{ code }}</strong> needs the Kedak API, which isn’t connected yet, so the
-        code hasn’t been used. Keep it safe: it will work when redemption launches.
-      </PendingIntegration>
+      </template>
+      <button
+        v-if="redeemed"
+        type="button"
+        class="gf-redeem-again text-link"
+        @click="redeemAnother"
+      >
+        Redeem another code
+      </button>
     </section>
 
     <section id="faq" class="mk-section mk-faq-section" aria-labelledby="faq-title">
@@ -515,7 +543,7 @@ const faq: FaqItem[] = [
         title="Gifting, answered."
         intro="Anything else? Write to support@kedak.site and a person will reply."
       >
-        <TextLink :to="{ name: 'teams-overview' }">Gifts for teams and clients</TextLink>
+        <TextLink :to="{ name: 'teams-overview' }">Kedak Connect for teams</TextLink>
       </SectionHeading>
       <MarketingFaq :items="faq" />
     </section>
@@ -523,29 +551,16 @@ const faq: FaqItem[] = [
     <section class="mk-cta" aria-labelledby="gift-cta-title">
       <BrandMark class="mk-cta-mark" :size="40" />
       <h2 id="gift-cta-title" class="mk-title">Give someone a better first impression.</h2>
-      <p class="mk-intro">
-        Choose a gift today, or write to us and we will help you pick the right one.
-      </p>
+      <p class="mk-intro">A card they’ll keep, and a profile that makes it count.</p>
       <div class="mk-actions is-center">
-        <Button as="a" href="#options" class="kedak-action mk-cta-button" label="Choose a gift" />
-        <a class="text-link text-link--forward" :href="GIFT_MAILTO">
-          <span class="text-link-label">Email us to order a gift</span>
-          <svg
-            class="text-link-arrow"
-            width="16"
-            height="16"
-            viewBox="0 0 16 16"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path d="M3 8h10M9 4l4 4-4 4" />
-          </svg>
-        </a>
+        <Button
+          as="a"
+          href="#bundles"
+          class="kedak-action mk-cta-button"
+          label="See gift bundles"
+        />
+        <TextLink :to="{ name: 'shop' }">Browse the shop</TextLink>
       </div>
-      <p class="mk-cta-note">
-        Rather give a card of your own?
-        <a :href="SHOP_URL" target="_blank" rel="noopener">Visit the Kedak shop</a>
-      </p>
     </section>
   </main>
 </template>

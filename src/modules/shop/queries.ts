@@ -8,6 +8,7 @@ import {
 } from '@tanstack/vue-query'
 import { NotFoundError, ServiceError } from '../../services/errors'
 import { useAuthStore } from '../../stores/auth'
+import { featureKeys } from '../../features/useFeatures'
 import { getProduct, listProducts } from './services/catalog'
 import {
   type CartCouponInput,
@@ -18,6 +19,12 @@ import {
   uploadLogo,
   validateCart,
 } from './services/checkout'
+import {
+  getGiftingSettings,
+  listMyGifts,
+  previewGiftCode,
+  redeemGiftCode,
+} from './services/gifting'
 import { forgetOrderAccess, hasOrderAccess, normaliseReference } from './services/orderAccess'
 import {
   cancelOrder,
@@ -48,6 +55,9 @@ export const shopKeys = {
   order: (reference: string) => ['shop', 'orders', 'detail', reference] as const,
   eligibility: (reference: string) => ['shop', 'orders', 'eligibility', reference] as const,
   myOrders: () => ['shop', 'orders', 'mine'] as const,
+  gifting: () => ['shop', 'gifting'] as const,
+  giftCode: (code: string) => ['shop', 'gift-code', code] as const,
+  myGifts: () => ['shop', 'my-gifts'] as const,
 }
 
 const PRODUCTS_STALE_MS = 5 * 60_000
@@ -248,5 +258,50 @@ export function useMyShopOrders(enabled: MaybeRefOrGetter<boolean> = true) {
     getNextPageParam: (page) => page.nextCursor ?? undefined,
     enabled: computed(() => toValue(enabled)),
     staleTime: 30_000,
+  })
+}
+
+// --- Gifting (phase 3) ------------------------------------------------------------------------
+
+/** Store gifting settings (GET /gifting, public). Cached like the products. */
+export function useGiftingSettings() {
+  return useQuery({
+    queryKey: shopKeys.gifting(),
+    queryFn: () => getGiftingSettings(),
+    staleTime: PRODUCTS_STALE_MS,
+  })
+}
+
+/** What a complete gift code is (GET /connect/gifts/{code}); disabled for anything else. */
+export function useGiftCodePreview(code: MaybeRefOrGetter<string | null>) {
+  return useQuery({
+    queryKey: computed(() => shopKeys.giftCode(toValue(code) ?? '')),
+    queryFn: ({ signal }) => previewGiftCode(toValue(code)!, signal),
+    enabled: computed(() => Boolean(toValue(code))),
+    retry: false,
+    staleTime: 30_000,
+  })
+}
+
+/** The signed-in user's redeemed gifts (GET /connect/me/gifts). */
+export function useMyGifts(enabled: MaybeRefOrGetter<boolean> = true) {
+  return useQuery({
+    queryKey: shopKeys.myGifts(),
+    queryFn: () => listMyGifts(),
+    enabled: computed(() => toValue(enabled)),
+    staleTime: 60_000,
+  })
+}
+
+/** Redeems a code: the plan changes, so access (entitlements) and the user's gifts refresh. */
+export function useRedeemGift() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (code: string) => redeemGiftCode(code),
+    onSuccess: (_, code) => {
+      void client.invalidateQueries({ queryKey: shopKeys.giftCode(code) })
+      void client.invalidateQueries({ queryKey: shopKeys.myGifts() })
+      void client.invalidateQueries({ queryKey: featureKeys.access() })
+    },
   })
 }

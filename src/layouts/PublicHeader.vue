@@ -37,7 +37,7 @@ const PRODUCT_LINKS = [
     to: { name: 'gift' },
     icon: 'pi pi-gift',
     label: 'Gift',
-    text: 'Vouchers and Pro, Europe and UK',
+    text: 'Gift bundles and Pro codes',
   },
   {
     to: { name: 'public-profile', params: { slug: 'example' } },

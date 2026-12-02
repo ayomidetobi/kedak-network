@@ -61,7 +61,7 @@ const loadError = computed(() =>
     ? errorMessage(query.error.value, 'The coupon couldn’t load.')
     : '',
 )
-const currency = computed(() => meta.data.value?.currency ?? 'EUR')
+const currency = computed(() => meta.data.value?.currency ?? 'USD') // store default until the API answers
 const canEdit = computed(() =>
   isNew.value ? meta.data.value?.canEdit === true : coupon.value?.canEdit === true,
 )

@@ -12,6 +12,8 @@ import { errorMessage } from '../../../services/errors'
 import { useAuthStore } from '../../../stores/auth'
 import { formatDate } from '../../../utils/format'
 import CancelOrderDialog from '../components/CancelOrderDialog.vue'
+import GiftCodesCard from '../components/GiftCodesCard.vue'
+import OrderGiftCard from '../components/OrderGiftCard.vue'
 import OrderLines from '../components/OrderLines.vue'
 import OrderLookupForm from '../components/OrderLookupForm.vue'
 import OrderStatusPill from '../components/OrderStatusPill.vue'
@@ -22,12 +24,13 @@ import { useOrder, useOrderEligibility } from '../queries'
 import { providerName } from '../services/checkout'
 import { normaliseReference } from '../services/orderAccess'
 import type { Order } from '../types'
-import { canPay, isNoOrderAccess, paymentLabel, statusMeta } from '../utils'
+import { canPay, isNoOrderAccess, paymentLabel, statusMeta, visibleGiftCodes } from '../utils'
 
 /**
  * /shop/orders/:reference — the order for its signed-in owner, or a guest holding its access
  * token; anyone else gets the reference + email lookup. Shows progress, tracking, lines and
- * totals, Pay now while unpaid, and Cancel while the order is still `confirmed`.
+ * totals, Pay now while unpaid, and Cancel while the order is still `confirmed`. Gift orders show
+ * the gift block; paid gift bundles show their Pro codes with Copy buttons.
  */
 const route = useRoute()
 const router = useRouter()
@@ -50,6 +53,7 @@ const lookupNote = computed(() =>
     : '',
 )
 const meta = computed(() => (order.value ? statusMeta(order.value.status) : null))
+const giftCodes = computed(() => visibleGiftCodes(order.value))
 
 const eligibility = useOrderEligibility(reference, () => order.value?.status === 'confirmed')
 const canCancel = computed(
@@ -171,6 +175,8 @@ const progressTitle = computed(() =>
             </p>
           </section>
 
+          <GiftCodesCard v-if="giftCodes.length" :codes="giftCodes" />
+
           <OrderLines :lines="order?.lines ?? []" :loading="!order" />
         </div>
 
@@ -196,6 +202,8 @@ const progressTitle = computed(() =>
               </template>
             </p>
           </TotalsCard>
+
+          <OrderGiftCard v-if="order?.gift" :gift="order.gift" />
 
           <section
             v-if="order?.status === 'confirmed'"

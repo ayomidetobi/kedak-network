@@ -13,6 +13,8 @@ import TextLink from '../../../components/TextLink.vue'
 import SkeletonText from '../../../components/skeletons/SkeletonText.vue'
 import { errorMessage, fieldError, NotFoundError } from '../../../services/errors'
 import { confirmAction, formatDate, formatDateTime } from '../../../utils/format'
+import GiftCodesCard from '../../shop/components/GiftCodesCard.vue'
+import OrderGiftCard from '../../shop/components/OrderGiftCard.vue'
 import OrderLines from '../../shop/components/OrderLines.vue'
 import OrderStatusPill from '../../shop/components/OrderStatusPill.vue'
 import TotalsCard from '../../shop/components/TotalsCard.vue'
@@ -25,7 +27,8 @@ import { SHOP_NEXT_STATUS } from '../services/shop'
 /**
  * One shop order (/ops/shop/orders/:id): customer, delivery address, items with their
  * personalisation (logo download), payment, status history, "Advance status" (tracking number
- * required for dispatch) and refund decisions when the customer asked for one.
+ * required for dispatch) and refund decisions when the customer asked for one. Gift orders show
+ * the gift block (the address is the recipient's) and the Pro codes to print on the insert card.
  */
 const route = useRoute()
 const toast = useToast()
@@ -107,6 +110,7 @@ async function decide(action: 'approve' | 'decline' | 'complete') {
   }
 }
 const refundState = computed(() => order.value?.refund?.state ?? null)
+const giftCodes = computed(() => order.value?.giftCodes ?? [])
 </script>
 
 <template>
@@ -140,7 +144,10 @@ const refundState = computed(() => order.value?.refund?.state ?? null)
               <dt>Name</dt>
               <dd>
                 <SkeletonText v-if="!detail" width="8rem" />
-                <template v-else>{{ detail.delivery.name || order?.customerName }}</template>
+                <!-- Gift orders: delivery.name is the recipient's; the customer is the buyer. -->
+                <template v-else>{{
+                  order?.gift ? order.customerName : detail.delivery.name || order?.customerName
+                }}</template>
               </dd>
             </div>
             <div>
@@ -169,7 +176,7 @@ const refundState = computed(() => order.value?.refund?.state ?? null)
               </dd>
             </div>
             <div>
-              <dt>Deliver to</dt>
+              <dt>{{ order?.gift ? 'Deliver to (recipient)' : 'Deliver to' }}</dt>
               <dd class="ops-shop-address">
                 <SkeletonText v-if="!detail" width="10rem" />
                 <template v-else>{{ detail.delivery.label }}</template>
@@ -188,7 +195,16 @@ const refundState = computed(() => order.value?.refund?.state ?? null)
           </dl>
         </section>
 
+        <OrderGiftCard v-if="order?.gift" :gift="order.gift" staff title-id="ops-shop-gift" />
+
         <OrderLines :lines="order?.lines ?? []" :loading="!order" staff title-id="ops-shop-items" />
+
+        <GiftCodesCard
+          v-if="giftCodes.length"
+          :codes="giftCodes"
+          staff
+          title-id="ops-shop-gift-codes"
+        />
 
         <section class="info-card ops-panel" aria-labelledby="ops-shop-history">
           <div class="ops-panel-head">

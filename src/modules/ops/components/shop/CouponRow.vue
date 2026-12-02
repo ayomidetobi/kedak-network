@@ -13,7 +13,7 @@ import {
 /** One coupon in the ops list. `loading` = the same row with placeholders. */
 const props = withDefaults(
   defineProps<{ coupon?: StaffCoupon | null; currency?: string; loading?: boolean }>(),
-  { coupon: null, currency: 'EUR', loading: false },
+  { coupon: null, currency: 'USD', loading: false },
 )
 </script>
 

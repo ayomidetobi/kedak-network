@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
 import SkeletonText from '../../../components/skeletons/SkeletonText.vue'
+import GiftBundleBadge from './GiftBundleBadge.vue'
 import { formatMoney } from '../utils'
 import type { Product } from '../types'
 
@@ -28,6 +29,11 @@ const props = withDefaults(defineProps<{ product?: Product | null; loading?: boo
           loading="lazy"
         />
         <i v-else-if="!props.loading" class="pi pi-image" aria-hidden="true"></i>
+        <GiftBundleBadge
+          v-if="props.product?.proMonths"
+          :months="props.product.proMonths"
+          class="shop-tile-gift"
+        />
       </span>
       <span class="shop-tile-body">
         <strong class="shop-tile-name">
