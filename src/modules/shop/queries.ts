@@ -10,6 +10,7 @@ import { NotFoundError, ServiceError } from '../../services/errors'
 import { useAuthStore } from '../../stores/auth'
 import { getProduct, listProducts } from './services/catalog'
 import {
+  type CartCouponInput,
   confirmPayment,
   listPaymentProviders,
   quoteShipping,
@@ -39,7 +40,9 @@ export const shopKeys = {
   all: () => ['shop'] as const,
   products: () => ['shop', 'products'] as const,
   product: (slug: string) => ['shop', 'products', slug] as const,
-  cart: (items: ProductCartItemInput[]) => ['shop', 'cart', items] as const,
+  carts: () => ['shop', 'cart'] as const,
+  cart: (items: ProductCartItemInput[], coupon: CartCouponInput = {}) =>
+    ['shop', 'cart', items, coupon.couponCode ?? null, coupon.email ?? null] as const,
   quote: (address: DeliveryAddress) => ['shop', 'shipping-quote', address] as const,
   providers: (amount: number | null) => ['shop', 'payment-providers', amount] as const,
   order: (reference: string) => ['shop', 'orders', 'detail', reference] as const,
@@ -73,11 +76,17 @@ export function useProduct(slug: MaybeRefOrGetter<string>) {
   })
 }
 
-/** Server-side cart check (prices, stock, personalisation). Disabled for an empty cart. */
-export function useCartValidation(items: MaybeRefOrGetter<ProductCartItemInput[]>) {
+/**
+ * Server-side cart check (prices, stock, personalisation, the discount code). Disabled for an
+ * empty cart. `coupon`: the cart's code and, at checkout, the email (for "once per customer").
+ */
+export function useCartValidation(
+  items: MaybeRefOrGetter<ProductCartItemInput[]>,
+  coupon: MaybeRefOrGetter<CartCouponInput> = {},
+) {
   return useQuery({
-    queryKey: computed(() => shopKeys.cart(toValue(items))),
-    queryFn: ({ signal }) => validateCart(toValue(items), signal),
+    queryKey: computed(() => shopKeys.cart(toValue(items), toValue(coupon))),
+    queryFn: ({ signal }) => validateCart(toValue(items), toValue(coupon), signal),
     enabled: computed(() => toValue(items).length > 0),
     placeholderData: keepPreviousData,
     staleTime: 30_000,

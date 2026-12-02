@@ -269,6 +269,8 @@ const refundState = computed(() => order.value?.refund?.state ?? null)
           title="Payment"
           title-id="ops-shop-payment"
           :subtotal="order?.subtotal"
+          :discount="order?.discount"
+          :coupon-code="order?.couponCode"
           :delivery="order?.delivery"
           :total="order?.total"
           :loading="!order"

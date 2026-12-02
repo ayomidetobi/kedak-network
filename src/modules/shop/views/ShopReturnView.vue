@@ -207,6 +207,8 @@ function onFound(found: Order) {
       <aside class="order-secondary">
         <TotalsCard
           :subtotal="order?.subtotal"
+          :discount="order?.discount"
+          :coupon-code="order?.couponCode"
           :delivery="order?.delivery"
           :total="order?.total"
           :loading="!order"

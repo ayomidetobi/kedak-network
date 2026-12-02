@@ -74,12 +74,49 @@ export interface CartValidationItem {
   issues: CartIssue[]
 }
 
+// --- Coupons (shop phase 2) -------------------------------------------------------------------
+
+/** Why a code sent to POST /cart/validate can't apply. Informational: it never blocks checkout. */
+export type CouponIssueCode =
+  | 'coupon_not_found'
+  | 'coupon_inactive'
+  | 'coupon_not_started'
+  | 'coupon_expired'
+  | 'coupon_used_up'
+  | 'coupon_already_used'
+  | 'coupon_min_subtotal'
+  | 'coupon_not_applicable'
+  | (string & {})
+
+export interface CouponIssue {
+  code: CouponIssueCode
+  message: string
+}
+
+export type CouponKind = 'percent' | 'fixed'
+
+/** The coupon applied to a cart. `productSlugs` empty = every product line is discounted. */
+export interface AppliedCoupon {
+  code: string
+  kind: CouponKind
+  percentOff: number | null
+  amountOff: Money | null
+  discount: Money
+  productSlugs: string[]
+}
+
 export interface CartValidationResult {
   canCheckout: boolean
   subtotal: Money
+  /** Phase 2: 0 when no coupon applies (older APIs leave it out). */
+  discount?: Money
   delivery: Money
+  /** subtotal − discount + delivery. */
   total: Money
   items: CartValidationItem[]
+  coupon?: AppliedCoupon | null
+  /** A code was sent but can't apply. */
+  couponIssue?: CouponIssue | null
 }
 
 /** The logo a customer uploaded (POST /uploads/artwork). `url` is signed and short-lived. */
@@ -121,6 +158,8 @@ export interface PlaceOrderRequest {
   items: ProductCartItemInput[]
   /** quoteToken from POST /shipping/quote. */
   shippingQuote?: string
+  /** 422 pointer /couponCode (code = the CouponIssue) when it can't apply at placement. */
+  couponCode?: string
 }
 
 export interface ShippingQuote {
@@ -227,6 +266,9 @@ export interface Order {
   status: OrderStatus
   lines: OrderLine[]
   subtotal: Money
+  /** Coupon discount (phase 2); total = subtotal − discount + delivery. */
+  discount?: Money
+  couponCode?: string | null
   delivery: Money
   total: Money
   payment: { status: PaymentStatus; provider?: string | null }
@@ -243,6 +285,8 @@ export interface OrderSummary {
   placedAt: string
   status: OrderStatus
   total: Money
+  discount?: Money
+  couponCode?: string | null
   itemsSummary: string
   /** Ops list (when the API adds them). */
   customerName?: string

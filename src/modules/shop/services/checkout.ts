@@ -3,7 +3,8 @@
  * storefront; Connect only sends product items).
  *
  * Endpoints (shop phase 1 contract + documented shop additions):
- *   POST /cart/validate                    { items }            -> CartValidationResult
+ *   POST /cart/validate                    { items, couponCode?, email? } -> CartValidationResult
+ *                                          (discount, coupon, couponIssue: shop phase 2)
  *   POST /uploads/artwork                  multipart { file }   -> UploadedLogo (png/jpeg/webp, 5 MB)
  *   POST /shipping/quote                   { deliveryAddress }  -> ShippingQuote
  *   GET  /payments/providers?amount=       -> { data: AvailablePaymentProvider[] }
@@ -27,11 +28,23 @@ export const LOGO_MAX_BYTES = 5 * 1024 * 1024
 export const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp']
 const UPLOAD_TIMEOUT_MS = 60_000
 
+/** Optional coupon fields for POST /cart/validate. `email` lets it check "once per customer". */
+export interface CartCouponInput {
+  couponCode?: string | null
+  email?: string | null
+}
+
 export function validateCart(
   items: ProductCartItemInput[],
+  coupon: CartCouponInput = {},
   signal?: AbortSignal,
 ): Promise<CartValidationResult> {
-  return post<CartValidationResult>('/cart/validate', { items }, { signal })
+  const body: { items: ProductCartItemInput[]; couponCode?: string; email?: string } = { items }
+  if (coupon.couponCode) {
+    body.couponCode = coupon.couponCode
+    if (coupon.email) body.email = coupon.email
+  }
+  return post<CartValidationResult>('/cart/validate', body, { signal })
 }
 
 /** The logo for a `name-logo` product. The browser sets the multipart boundary itself. */

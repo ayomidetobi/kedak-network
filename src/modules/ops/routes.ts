@@ -138,6 +138,35 @@ export const opsRoutes: RouteRecordRaw[] = [
           navParent: 'ops-shop-orders',
         },
       },
+      // Shop coupons (phase 2): admins edit, ops read (canEdit).
+      {
+        path: 'shop/coupons',
+        name: 'ops-shop-coupons',
+        component: () => import('./views/OpsShopCouponsView.vue'),
+        meta: { title: 'Coupons', requiresAuth: true, staffRoles: OPS_AND_ADMIN },
+      },
+      {
+        path: 'shop/coupons/new',
+        name: 'ops-shop-coupon-new',
+        component: () => import('./views/OpsShopCouponView.vue'),
+        meta: {
+          title: 'New coupon',
+          requiresAuth: true,
+          staffRoles: OPS_AND_ADMIN,
+          navParent: 'ops-shop-coupons',
+        },
+      },
+      {
+        path: 'shop/coupons/:code',
+        name: 'ops-shop-coupon',
+        component: () => import('./views/OpsShopCouponView.vue'),
+        meta: {
+          title: 'Coupon',
+          requiresAuth: true,
+          staffRoles: OPS_AND_ADMIN,
+          navParent: 'ops-shop-coupons',
+        },
+      },
       {
         path: 'subscriptions',
         name: 'ops-subscriptions',

@@ -26,6 +26,7 @@ export const OPS_NAV_SECTIONS: NavSection[] = [
     items: [
       { name: 'ops-shop-orders', label: 'Shop orders', icon: 'pi pi-shopping-bag' },
       { name: 'ops-shop-products', label: 'Products', icon: 'pi pi-box' },
+      { name: 'ops-shop-coupons', label: 'Coupons', icon: 'pi pi-ticket' },
     ],
   },
   {

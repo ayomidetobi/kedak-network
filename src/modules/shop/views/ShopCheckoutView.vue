@@ -10,10 +10,12 @@ import { useToast } from 'primevue/usetoast'
 import NoticePanel from '../../../components/NoticePanel.vue'
 import PageHeader from '../../../components/PageHeader.vue'
 import TextLink from '../../../components/TextLink.vue'
-import { errorMessage, ServiceError } from '../../../services/errors'
+import ActionButton from '../../../components/ActionButton.vue'
+import { errorMessage, fieldError, ServiceError } from '../../../services/errors'
 import { useAuthStore } from '../../../stores/auth'
 import { useShopCart } from '../cart'
 import CartLineRow from '../components/CartLineRow.vue'
+import CouponField from '../components/CouponField.vue'
 import DeliveryQuoteLine from '../components/DeliveryQuoteLine.vue'
 import PaymentPicker from '../components/PaymentPicker.vue'
 import TotalsCard from '../components/TotalsCard.vue'
@@ -37,14 +39,16 @@ import { COUNTRIES, countryName, formatMoney } from '../utils'
 /**
  * /shop/checkout: contact, delivery address with the live delivery quote, payment provider and
  * the order summary. "Place order and pay" = POST /orders (Idempotency-Key, product items
- * only) then POST /orders/{id}/payments → the provider's hosted page. Guests are welcome; their
- * order token crosses the redirect in sessionStorage (services/orderAccess.ts).
+ * only, plus the cart's `couponCode`) then POST /orders/{id}/payments → the provider's hosted
+ * page. Guests are welcome; their order token crosses the redirect in sessionStorage
+ * (services/orderAccess.ts). A code that can't apply at placement answers 422 `/couponCode`: its
+ * message shows with "Remove code". A fully discounted order is paid at placement (no provider).
  */
 const router = useRouter()
 const toast = useToast()
 const auth = useAuthStore()
 const cart = useShopCart()
-const { lines, items } = storeToRefs(cart)
+const { lines, items, couponCode } = storeToRefs(cart)
 
 // --- Details (kept for this tab so a cancelled payment doesn't lose them) ----------------------
 
@@ -119,8 +123,39 @@ watch(form, () => {
 
 // --- Cart, delivery and totals -----------------------------------------------------------------
 
-const validation = useCartValidation(items)
+// With a code, validate also gets the email (once it looks complete and typing pauses), so
+// "once per customer" codes are checked before the order is placed.
+const couponEmail = ref<string | null>(null)
+let emailTimer: ReturnType<typeof setTimeout> | undefined
+watch(
+  () => form.email.trim().toLowerCase(),
+  (email) => {
+    clearTimeout(emailTimer)
+    const next = EMAIL.test(email) ? email : null
+    if (next === couponEmail.value) return
+    emailTimer = setTimeout(() => (couponEmail.value = next), couponEmail.value ? 500 : 0)
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => clearTimeout(emailTimer))
+const validation = useCartValidation(items, () => ({
+  couponCode: couponCode.value,
+  email: couponEmail.value,
+}))
 const result = computed(() => validation.data.value ?? null)
+const couponChecking = computed(
+  () =>
+    Boolean(couponCode.value) &&
+    (validation.isPlaceholderData.value || validation.isFetching.value),
+)
+/** 422 `/couponCode` from POST /orders. */
+const couponError = ref('')
+watch(couponCode, () => (couponError.value = ''))
+function removeCoupon() {
+  cart.removeCoupon()
+  couponError.value = ''
+  formError.value = ''
+}
 const cartLoading = computed(() => validation.isPending.value && lines.value.length > 0)
 
 const address = computed<DeliveryAddress | null>(() => {
@@ -145,17 +180,24 @@ const quoteChecking = ref(false)
 const delivery = computed<Money | null>(
   () => quote.value?.delivery ?? result.value?.delivery ?? null,
 )
+// Just removed: don't keep showing the old discount while the cart is re-priced.
+const discount = computed<Money | null>(() =>
+  couponCode.value ? (result.value?.discount ?? null) : null,
+)
 const total = computed<Money | null>(() => {
   if (!result.value || !delivery.value) return null
+  const off = Math.min(discount.value?.amount ?? 0, result.value.subtotal.amount)
   return {
-    amount: result.value.subtotal.amount + delivery.value.amount,
+    amount: result.value.subtotal.amount - off + delivery.value.amount,
     currency: result.value.subtotal.currency,
   }
 })
+/** Nothing to pay (the discount covers it all): the API marks the order paid at placement. */
+const free = computed(() => total.value?.amount === 0)
 
 const provider = ref<PaymentProviderId | null>(null)
-const providers = usePaymentProviders(() => total.value?.amount ?? null)
-const available = computed(() => providers.data.value ?? [])
+const providers = usePaymentProviders(() => (free.value ? null : (total.value?.amount ?? null)))
+const available = computed(() => (free.value ? [] : (providers.data.value ?? [])))
 const chosen = computed(() => available.value.find((item) => item.id === provider.value) ?? null)
 
 // --- Place order and pay ----------------------------------------------------------------------
@@ -168,7 +210,7 @@ const formError = ref('')
 
 // One key per checkout attempt: retrying after a lost response can't create a second order.
 let idempotencyKey = newIdempotencyKey()
-watch(items, () => (idempotencyKey = newIdempotencyKey()), { deep: true })
+watch([items, couponCode], () => (idempotencyKey = newIdempotencyKey()), { deep: true })
 
 /** Field errors from a 422, by JSON pointer (`/contact/email` -> `email`). */
 const POINTER_FIELDS: Record<string, string> = {
@@ -184,6 +226,7 @@ const POINTER_FIELDS: Record<string, string> = {
 
 const submitLabel = computed(() => {
   const amount = total.value ? ` · ${formatMoney(total.value)}` : ''
+  if (free.value) return 'Place order'
   return chosen.value ? `Place order and pay${amount}` : `Place order${amount}`
 })
 const canSubmit = computed(
@@ -204,6 +247,7 @@ function scrollToError() {
 
 async function submit() {
   formError.value = ''
+  couponError.value = ''
   errors.value = validate()
   if (Object.keys(errors.value).length) {
     formError.value = 'Please complete the highlighted details.'
@@ -231,6 +275,7 @@ async function submit() {
     items: items.value,
   }
   if (quote.value?.quoteToken) payload.shippingQuote = quote.value.quoteToken
+  if (couponCode.value) payload.couponCode = couponCode.value
   // Checking out again unchanged after a cancelled payment pays the order already created.
   const signature = JSON.stringify({ ...payload, shippingQuote: undefined })
   const reuse = pendingOrderFor(signature)
@@ -251,6 +296,13 @@ async function submit() {
       errors.value = fieldErrors
       if (Object.keys(fieldErrors).length) scrollToError()
     }
+    const couponProblem = fieldError(error, 'couponCode')
+    if (couponProblem) {
+      // Shown with the code and "Remove code", not as a general error.
+      couponError.value = couponProblem
+      void validation.refetch()
+      return
+    }
     formError.value = errorMessage(error, 'Your order couldn’t be placed. Please try again.')
     void validation.refetch()
     return
@@ -260,7 +312,11 @@ async function submit() {
     // No online payment available: the order is saved unpaid; the order page explains.
     cart.clear()
     clearPaymentHandoff()
-    toast.add({ severity: 'success', summary: `Order ${orderId} placed`, life: 2400 })
+    toast.add({
+      severity: 'success',
+      summary: free.value ? `Order ${orderId} placed: nothing to pay` : `Order ${orderId} placed`,
+      life: 2400,
+    })
     void router.push({ name: 'shop-order', params: { reference: orderId } })
     return
   }
@@ -486,7 +542,12 @@ const countryOptions = COUNTRIES
 
         <section class="info-card ops-panel" aria-labelledby="shop-payment-title">
           <h2 id="shop-payment-title">Payment</h2>
+          <p v-if="free" class="settings-note">
+            <i class="pi pi-check-circle" aria-hidden="true"></i>
+            <span>Nothing to pay: your discount covers the whole order.</span>
+          </p>
           <PaymentPicker
+            v-else
             v-model="provider"
             :available="available"
             :loading="providers.isPending.value"
@@ -499,6 +560,8 @@ const countryOptions = COUNTRIES
         <TotalsCard
           title="Your order"
           :subtotal="result?.subtotal"
+          :discount="discount"
+          :coupon-code="result?.coupon?.code ?? couponCode"
           :delivery="delivery"
           :total="total"
           :loading="cartLoading"
@@ -514,7 +577,26 @@ const countryOptions = COUNTRIES
                 readonly
               />
             </ul>
+            <CouponField
+              :coupon="result?.coupon ?? null"
+              :issue="result?.couponIssue ?? null"
+              :checking="couponChecking"
+              @removed="removeCoupon"
+            />
           </template>
+          <div v-if="couponError" class="shop-coupon-blocked" role="alert">
+            <p class="upload-error">
+              <i class="pi pi-exclamation-circle" aria-hidden="true"></i
+              ><span>Code {{ couponCode }}: {{ couponError }}</span>
+            </p>
+            <ActionButton
+              kind="cancel"
+              label="Remove code"
+              icon="pi pi-tag"
+              compact
+              @click="removeCoupon"
+            />
+          </div>
           <p v-if="formError" class="upload-error" role="alert">
             <i class="pi pi-exclamation-circle" aria-hidden="true"></i><span>{{ formError }}</span>
           </p>

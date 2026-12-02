@@ -47,8 +47,14 @@ const orders = computed(() => query.data.value?.pages.flatMap((page) => page.dat
             <strong>{{ order.id }}</strong>
             <small>{{ formatDate(order.placedAt) }} · {{ order.itemsSummary }}</small>
           </span>
-          <span class="ops-row-meta"
-            ><strong>{{ formatMoney(order.total) }}</strong></span
+          <span class="ops-row-meta shop-my-order-total"
+            ><strong>{{ formatMoney(order.total) }}</strong
+            ><small
+              v-if="order.discount && order.discount.amount > 0"
+              class="shop-my-order-discount"
+              >−{{ formatMoney(order.discount)
+              }}<template v-if="order.couponCode"> ({{ order.couponCode }})</template></small
+            ></span
           >
           <OrderStatusPill :status="order.status" />
         </RouterLink>

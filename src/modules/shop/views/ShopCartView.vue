@@ -9,17 +9,19 @@ import TextLink from '../../../components/TextLink.vue'
 import { errorMessage } from '../../../services/errors'
 import { useShopCart } from '../cart'
 import CartLineRow from '../components/CartLineRow.vue'
+import CouponField from '../components/CouponField.vue'
 import TotalsCard from '../components/TotalsCard.vue'
 import { useCartValidation } from '../queries'
 
 /**
  * /shop/cart: the lines kept in this browser, checked by the API (POST /cart/validate) for
- * prices, stock and personalisation. Blocking issues show on their line and stop checkout.
+ * prices, stock, personalisation and the discount code. Blocking issues show on their line and
+ * stop checkout; a coupon issue is only shown (the customer can remove the code).
  */
 const router = useRouter()
 const cart = useShopCart()
-const { lines, items } = storeToRefs(cart)
-const validation = useCartValidation(items)
+const { lines, items, couponCode } = storeToRefs(cart)
+const validation = useCartValidation(items, () => ({ couponCode: couponCode.value }))
 const result = computed(() => validation.data.value ?? null)
 const pricing = computed(() => validation.isPending.value && lines.value.length > 0)
 const stale = computed(() => validation.isPlaceholderData.value || validation.isFetching.value)
@@ -35,6 +37,8 @@ const checkError = computed(() =>
     ? errorMessage(validation.error.value, 'We couldn’t check your cart. Please try again.')
     : '',
 )
+/** Pricing a newly applied (or removed) code. */
+const couponChecking = computed(() => Boolean(couponCode.value) && stale.value)
 const issueCount = computed(
   () => result.value?.items.reduce((sum, item) => sum + item.issues.length, 0) ?? 0,
 )
@@ -88,11 +92,20 @@ const issueCount = computed(
       <aside class="order-secondary">
         <TotalsCard
           :subtotal="result?.subtotal"
+          :discount="couponCode ? result?.discount : null"
+          :coupon-code="result?.coupon?.code ?? couponCode"
           :delivery="result?.delivery"
           :total="result?.total"
           delivery-label="Delivery (estimate)"
           :loading="pricing"
         >
+          <template #before>
+            <CouponField
+              :coupon="result?.coupon ?? null"
+              :issue="result?.couponIssue ?? null"
+              :checking="couponChecking"
+            />
+          </template>
           <p class="settings-note shop-totals-note">
             <i class="pi pi-truck" aria-hidden="true"></i>
             <span>The delivery price for your address is shown at checkout.</span>

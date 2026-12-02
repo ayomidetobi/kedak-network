@@ -1,16 +1,20 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import SkeletonText from '../../../components/skeletons/SkeletonText.vue'
 import { formatMoney } from '../utils'
 import type { Money } from '../types'
 
 /**
- * Subtotal, delivery and total (house `.order-summary`). Values come from the API; `loading`
+ * Subtotal, discount (when a coupon applies), delivery and total (house `.order-summary`). Values come from the API; `loading`
  * keeps the rows with placeholders. Extra content (buttons, notes) goes in the default slot.
  */
 const props = withDefaults(
   defineProps<{
     title?: string
     subtotal?: Money | null
+    /** Coupon discount: the row shows when it's above zero ("Discount (CODE) −€5"). */
+    discount?: Money | null
+    couponCode?: string | null
     delivery?: Money | null
     total?: Money | null
     deliveryLabel?: string
@@ -22,6 +26,8 @@ const props = withDefaults(
   {
     title: 'Summary',
     subtotal: null,
+    discount: null,
+    couponCode: null,
     delivery: null,
     total: null,
     deliveryLabel: 'Delivery',
@@ -29,6 +35,13 @@ const props = withDefaults(
     loading: false,
     titleId: 'shop-totals-title',
   },
+)
+
+const showDiscount = computed(() =>
+  props.loading ? Boolean(props.couponCode) : (props.discount?.amount ?? 0) > 0,
+)
+const discountLabel = computed(() =>
+  props.couponCode ? `Discount (${props.couponCode})` : 'Discount',
 )
 </script>
 
@@ -41,6 +54,13 @@ const props = withDefaults(
       <strong>
         <SkeletonText v-if="props.loading || !props.subtotal" width="3.5rem" />
         <template v-else>{{ formatMoney(props.subtotal) }}</template>
+      </strong>
+    </div>
+    <div v-if="showDiscount" class="summary-row shop-discount-row">
+      <span>{{ discountLabel }}</span>
+      <strong>
+        <SkeletonText v-if="props.loading || !props.discount" width="3rem" />
+        <template v-else>−{{ formatMoney(props.discount) }}</template>
       </strong>
     </div>
     <div class="summary-row">

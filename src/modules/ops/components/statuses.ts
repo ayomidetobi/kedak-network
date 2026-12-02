@@ -1,3 +1,4 @@
+import type { CouponStatus, RedemptionStatus } from '../services/coupons'
 import type {
   AccountStatus,
   CardStatus,
@@ -8,7 +9,7 @@ import type {
 
 /** Badge colours: ok = green, info = blue, warn = amber, danger = red, neutral = grey. */
 export type StatusTone = 'ok' | 'info' | 'warn' | 'danger' | 'neutral'
-export type StatusKind = 'account' | 'card' | 'subscription' | 'demo'
+export type StatusKind = 'account' | 'card' | 'subscription' | 'demo' | 'coupon' | 'redemption'
 
 interface StatusMeta {
   label: string
@@ -42,6 +43,18 @@ export const STATUS_META = {
     revoked: { label: 'Revoked', tone: 'danger', icon: 'pi pi-ban' },
     expired: { label: 'Expired', tone: 'warn', icon: 'pi pi-clock' },
   } satisfies Record<DemoRequestStatus, StatusMeta>,
+  coupon: {
+    active: { label: 'Active', tone: 'ok', icon: 'pi pi-check-circle' },
+    scheduled: { label: 'Scheduled', tone: 'info', icon: 'pi pi-calendar' },
+    expired: { label: 'Expired', tone: 'neutral', icon: 'pi pi-clock' },
+    disabled: { label: 'Disabled', tone: 'danger', icon: 'pi pi-ban' },
+    'used-up': { label: 'Used up', tone: 'warn', icon: 'pi pi-exclamation-triangle' },
+  } satisfies Record<CouponStatus, StatusMeta>,
+  redemption: {
+    reserved: { label: 'Reserved', tone: 'info', icon: 'pi pi-clock' },
+    redeemed: { label: 'Redeemed', tone: 'ok', icon: 'pi pi-check-circle' },
+    released: { label: 'Released', tone: 'neutral', icon: 'pi pi-replay' },
+  } satisfies Record<RedemptionStatus, StatusMeta>,
 } as const
 
 export function statusMeta(kind: StatusKind, status: string): StatusMeta {

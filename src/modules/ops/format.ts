@@ -72,6 +72,9 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'catalog.product_deleted': 'Deleted shop product',
   'catalog.product_image_added': 'Added shop product photo',
   'catalog.product_image_removed': 'Removed shop product photo',
+  'coupon.created': 'Created coupon',
+  'coupon.updated': 'Updated coupon',
+  'coupon.deleted': 'Deleted coupon',
 }
 
 /** "account.suspend" -> "Suspended account"; unknown actions get a readable fallback. */
