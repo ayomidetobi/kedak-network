@@ -1,12 +1,17 @@
 <script setup lang="ts">
 import { MAX_QUANTITY } from '../cart'
 
-/** − n + stepper (1..20). */
-const props = withDefaults(defineProps<{ label?: string; disabled?: boolean; max?: number }>(), {
-  label: 'Quantity',
-  disabled: false,
-  max: MAX_QUANTITY,
-})
+/** − n + stepper (min..max, default 1..20). `noun` names the value for the +/− buttons. */
+const props = withDefaults(
+  defineProps<{ label?: string; disabled?: boolean; min?: number; max?: number; noun?: string }>(),
+  {
+    label: 'Quantity',
+    disabled: false,
+    min: 1,
+    max: MAX_QUANTITY,
+    noun: 'quantity',
+  },
+)
 const model = defineModel<number>({ required: true })
 </script>
 
@@ -14,9 +19,9 @@ const model = defineModel<number>({ required: true })
   <div class="quantity-control shop-quantity" role="group" :aria-label="props.label">
     <button
       type="button"
-      :disabled="props.disabled || model <= 1"
-      aria-label="Decrease quantity"
-      @click="model = Math.max(1, model - 1)"
+      :disabled="props.disabled || model <= props.min"
+      :aria-label="`Decrease ${props.noun}`"
+      @click="model = Math.max(props.min, model - 1)"
     >
       <i class="pi pi-minus" aria-hidden="true"></i>
     </button>
@@ -24,7 +29,7 @@ const model = defineModel<number>({ required: true })
     <button
       type="button"
       :disabled="props.disabled || model >= props.max"
-      aria-label="Increase quantity"
+      :aria-label="`Increase ${props.noun}`"
       @click="model = Math.min(props.max, model + 1)"
     >
       <i class="pi pi-plus" aria-hidden="true"></i>

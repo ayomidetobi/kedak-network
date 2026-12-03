@@ -11,6 +11,7 @@ import { confirmAction } from '../../../utils/format'
 import OpsListToolbar from '../components/OpsListToolbar.vue'
 import OpsPager from '../components/OpsPager.vue'
 import GiftCodeRow from '../components/shop/GiftCodeRow.vue'
+import GiftOffersCard from '../components/shop/GiftOffersCard.vue'
 import GiftingSettingsCard from '../components/shop/GiftingSettingsCard.vue'
 import { useDebouncedSearch, usePagedQuery } from '../composables/usePagedQuery'
 import { giftingKeys, useVoidGiftCode } from '../queries/gifting'
@@ -23,7 +24,7 @@ import {
 } from '../services/gifting'
 
 /**
- * Gifting (/ops/shop/gifting): the store's gifting settings, then every Kedak Connect Pro code
+ * Gifting (/ops/shop/gifting): gift subscription offers (phase 4), the store's gifting settings, then every code
  * issued by paid gift-bundle orders, newest first. Status tabs and search (code, order, email)
  * live in the URL; one cursor page at a time. Admins void issued codes; ops staff read.
  */
@@ -92,8 +93,10 @@ async function onVoid(code: StaffGiftCode) {
     <PageHeader
       eyebrow="KEDAK CONNECT / OPS / SHOP / GIFTING"
       title="Gifting."
-      intro="The gift option at checkout and the Kedak Connect Pro codes issued by gift bundles. A code is issued for each bundle unit once its order is paid."
+      intro="Pro and Team gift subscriptions, the gift option at checkout and the gift codes. A code is issued for each gift subscription and each bundle unit once its order is paid."
     />
+
+    <GiftOffersCard />
 
     <GiftingSettingsCard />
 

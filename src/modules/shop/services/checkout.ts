@@ -14,11 +14,11 @@
 import { get, post } from '../../../services/http'
 import type {
   AvailablePaymentProvider,
+  CartItemInput,
   CartValidationResult,
   CheckoutStart,
   DeliveryAddress,
   Order,
-  ProductCartItemInput,
   ShippingQuote,
   UploadedLogo,
 } from '../types'
@@ -35,11 +35,11 @@ export interface CartCouponInput {
 }
 
 export function validateCart(
-  items: ProductCartItemInput[],
+  items: CartItemInput[],
   coupon: CartCouponInput = {},
   signal?: AbortSignal,
 ): Promise<CartValidationResult> {
-  const body: { items: ProductCartItemInput[]; couponCode?: string; email?: string } = { items }
+  const body: { items: CartItemInput[]; couponCode?: string; email?: string } = { items }
   if (coupon.couponCode) {
     body.couponCode = coupon.couponCode
     if (coupon.email) body.email = coupon.email

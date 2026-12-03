@@ -190,6 +190,8 @@ export function orderTimeline(order: Order): TimelineStep[] {
     ]
   }
 
+  if (isDigital(order)) return digitalTimeline(order)
+
   // Conversion-only statuses never apply to shop orders; treat them as "in production".
   const status = ['awaiting-card'].includes(order.status)
     ? 'confirmed'
@@ -212,6 +214,63 @@ export function orderTimeline(order: Order): TimelineStep[] {
           ? 'current'
           : 'upcoming',
   }))
+}
+
+// --- Digital orders: gift subscriptions (phase 4) -----------------------------------------------
+
+/** A gift subscription order: nothing ships, the gift is emailed on payment. */
+export function isDigital(order: Order | null | undefined): boolean {
+  return order?.fulfilment === 'digital'
+}
+
+/** Paid → Gift emailed (digital orders go confirmed → delivered on payment). */
+function digitalTimeline(order: Order): TimelineStep[] {
+  const paid = order.payment.status !== 'not-collected'
+  const emailed = paid && (order.status === 'delivered' || Boolean(order.gift?.emailSentAt))
+  const to = order.gift?.recipientEmail || order.gift?.recipientName || 'them'
+  return [
+    {
+      title: 'Paid',
+      detail: paid ? 'Payment received' : 'Waiting for your payment',
+      state: paid ? 'done' : 'current',
+    },
+    {
+      title: 'Gift emailed',
+      detail: emailed
+        ? `Sent to ${to}${order.gift?.emailSentAt ? ` on ${formatDate(order.gift.emailSentAt)}` : ''}`
+        : `We email it to ${to} once it’s paid`,
+      state: emailed ? 'done' : paid ? 'current' : 'upcoming',
+    },
+  ]
+}
+
+/** Headline and description for a digital order (instead of the shipping copy). */
+export function orderHeadline(order: Order): { headline: string; description: string } {
+  const meta = statusMeta(order.status)
+  if (!isDigital(order)) return meta
+  const name = order.gift?.recipientName || 'them'
+  if (order.status === 'delivered')
+    return {
+      headline: 'Gift sent.',
+      description: `We emailed your gift to ${name}. It starts the day they redeem it.`,
+    }
+  if (order.status === 'confirmed')
+    return {
+      headline: order.payment.status === 'paid' ? 'Sending your gift.' : 'Waiting for payment.',
+      description:
+        order.payment.status === 'paid'
+          ? `We’re emailing your gift to ${name}.`
+          : `We email your gift to ${name} as soon as it’s paid.`,
+    }
+  return meta
+}
+
+/** How many more times the buyer may resend the gift email (`gift.resendsLeft`). */
+export function resendsLeft(order: Order | null | undefined, limit: number): number {
+  const gift = order?.gift
+  if (!gift) return limit
+  if (typeof gift.resendsLeft === 'number') return Math.max(0, gift.resendsLeft)
+  return Math.max(0, limit - (gift.emailResends ?? 0))
 }
 
 /** "Paid with Stripe", "Not paid yet"... */

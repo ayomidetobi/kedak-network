@@ -142,7 +142,8 @@ export interface ProductionEvent {
 export interface OpsDelivery {
   name: string
   email: string
-  phone: { countryCode: string; number: string }
+  /** Digital gift orders may have no phone (phase 4). */
+  phone?: { countryCode: string; number: string } | null
   address: string
   city: string
   postcode: string

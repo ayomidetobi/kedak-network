@@ -24,6 +24,7 @@ import {
   listMyGifts,
   previewGiftCode,
   redeemGiftCode,
+  resendGiftEmail,
 } from './services/gifting'
 import { forgetOrderAccess, hasOrderAccess, normaliseReference } from './services/orderAccess'
 import {
@@ -39,7 +40,7 @@ import type {
   DeliveryAddress,
   Order,
   PlaceOrderRequest,
-  ProductCartItemInput,
+  CartItemInput,
 } from './types'
 
 /** Every shop key lives under ['shop', ...]. */
@@ -48,7 +49,7 @@ export const shopKeys = {
   products: () => ['shop', 'products'] as const,
   product: (slug: string) => ['shop', 'products', slug] as const,
   carts: () => ['shop', 'cart'] as const,
-  cart: (items: ProductCartItemInput[], coupon: CartCouponInput = {}) =>
+  cart: (items: CartItemInput[], coupon: CartCouponInput = {}) =>
     ['shop', 'cart', items, coupon.couponCode ?? null, coupon.email ?? null] as const,
   quote: (address: DeliveryAddress) => ['shop', 'shipping-quote', address] as const,
   providers: (amount: number | null) => ['shop', 'payment-providers', amount] as const,
@@ -91,7 +92,7 @@ export function useProduct(slug: MaybeRefOrGetter<string>) {
  * empty cart. `coupon`: the cart's code and, at checkout, the email (for "once per customer").
  */
 export function useCartValidation(
-  items: MaybeRefOrGetter<ProductCartItemInput[]>,
+  items: MaybeRefOrGetter<CartItemInput[]>,
   coupon: MaybeRefOrGetter<CartCouponInput> = {},
 ) {
   return useQuery({
@@ -290,6 +291,22 @@ export function useMyGifts(enabled: MaybeRefOrGetter<boolean> = true) {
     queryFn: () => listMyGifts(),
     enabled: computed(() => toValue(enabled)),
     staleTime: 60_000,
+  })
+}
+
+/**
+ * Resends the recipient email of a paid digital gift (phase 4). The order refreshes either way so
+ * the resend count stays the server's.
+ */
+export function useResendGiftEmail() {
+  const client = useQueryClient()
+  const store = useStoreOrder()
+  return useMutation({
+    mutationFn: (orderId: string) => resendGiftEmail(orderId),
+    onSuccess: (order, orderId) => {
+      if (order) store(order)
+      else void client.invalidateQueries({ queryKey: shopKeys.order(normaliseReference(orderId)) })
+    },
   })
 }
 

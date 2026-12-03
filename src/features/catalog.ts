@@ -18,7 +18,10 @@ export type FeatureCategory = 'Profile' | 'Connections' | 'Analytics' | 'Sharing
 
 export interface FeatureDefinition {
   label: string
+  /** One line, for tables (pricing comparison, Plans list). */
   description: string
+  /** Optional longer "what is this and why it helps", for lock messages (falls back to description). */
+  explainer?: string
   category: FeatureCategory
   /** Plans that include it. */
   plans: PlanKey[]
@@ -99,6 +102,8 @@ export const FEATURES = {
   'connections.integrations': {
     label: 'CRM integrations',
     description: 'Zapier, HubSpot, Salesforce, Google, Outlook and webhooks.',
+    explainer:
+      'A CRM (customer relationship management system) is where a team keeps its contacts, leads and deals, such as HubSpot or Salesforce. Connect yours and everyone you meet goes straight into it with their notes and tags, so your sales team can follow up and no lead gets lost. Zapier, Google, Outlook and webhooks are included too.',
     category: 'Connections',
     plans: TEAM,
     flag: true,
@@ -217,3 +222,9 @@ export const FEATURE_CATEGORIES: FeatureCategory[] = [
   'Sharing',
   'Team',
 ]
+
+/** The longer explanation for lock messages (Plans notice, FeatureGate): explainer, else description. */
+export function featureExplainer(key: FeatureKey): string {
+  const feature: FeatureDefinition = FEATURES[key]
+  return feature.explainer ?? feature.description
+}

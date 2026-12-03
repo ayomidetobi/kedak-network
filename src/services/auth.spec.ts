@@ -40,6 +40,7 @@ describe('continueWithGoogle', () => {
       email: 'ada@example.com',
       createdAt: '2026-01-02T00:00:00Z',
       role: 'customer',
+      provider: 'google', // Settings uses it: Google accounts delete without a password
     })
   })
 

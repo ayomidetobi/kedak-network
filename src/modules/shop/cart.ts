@@ -1,10 +1,11 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import type {
+  CartItemInput,
+  GiftPlan,
   Money,
   NameLogoPersonalisation,
   PersonalisationType,
-  ProductCartItemInput,
   ProfilePersonalisation,
   UploadedLogo,
 } from './types'
@@ -37,6 +38,11 @@ export interface ShopCartLine {
   quantity: number
   /** Price when added (display only). */
   unitPrice: Money
+  /**
+   * A gift subscription (phase 4). Never added here (they're bought from the Gift page), but an
+   * old tab may have one: it shows as a line with its `gift_subscription_alone` issue.
+   */
+  giftSubscription?: { offer: number; seats: number | null; plan: GiftPlan; months: number } | null
 }
 
 interface StoredCart {
@@ -84,7 +90,7 @@ function load(): LoadedCart {
       .slice(0, MAX_LINES)
       .map((line) => ({
         ...line,
-        quantity: clampQuantity(line.quantity),
+        quantity: line.giftSubscription ? 1 : clampQuantity(line.quantity),
       }))
     const code =
       saved.version >= 2 && typeof saved.couponCode === 'string'
@@ -114,7 +120,15 @@ function sameItem(a: Omit<ShopCartLine, 'id' | 'quantity'>, b: ShopCartLine): bo
 }
 
 /** The cart line as the API expects it (POST /cart/validate, POST /orders). */
-export function toCartItemInput(line: ShopCartLine): ProductCartItemInput {
+export function toCartItemInput(line: ShopCartLine): CartItemInput {
+  if (line.giftSubscription)
+    return {
+      giftSubscription: {
+        offer: line.giftSubscription.offer,
+        ...(line.giftSubscription.seats ? { seats: line.giftSubscription.seats } : {}),
+      },
+      quantity: 1,
+    }
   return {
     product: line.slug,
     quantity: line.quantity,
@@ -176,6 +190,8 @@ export const useShopCart = defineStore('shop-cart', () => {
   const count = computed(() => lines.value.reduce((sum, line) => sum + line.quantity, 0))
   const isFull = computed(() => lines.value.length >= MAX_LINES)
   const items = computed(() => lines.value.map(toCartItemInput))
+  /** A stray gift subscription line (phase 4) blocks the shop checkout. */
+  const hasGiftSubscription = computed(() => lines.value.some((line) => line.giftSubscription))
 
   /** Adds a line (or raises the quantity of the same item). False when the cart is full. */
   function add(item: Omit<ShopCartLine, 'id'>): boolean {
@@ -219,6 +235,7 @@ export const useShopCart = defineStore('shop-cart', () => {
     count,
     isFull,
     items,
+    hasGiftSubscription,
     add,
     setQuantity,
     remove,

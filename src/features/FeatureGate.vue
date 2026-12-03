@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import Button from 'primevue/button'
-import type { FeatureKey } from './catalog'
+import { featureExplainer, type FeatureKey } from './catalog'
 import { useFeatures } from './useFeatures'
 
 /**
@@ -21,6 +21,8 @@ const features = useFeatures()
 const result = computed(() => features.check(props.feature))
 const plan = computed(() => features.upgradePlanFor(props.feature))
 const title = computed(() => features.label(props.feature))
+/** What the feature does (features/catalog.ts), so people know what they'd unlock. */
+const description = computed(() => featureExplainer(props.feature))
 const message = computed(() => {
   if (result.value?.reason === 'flag-off') return 'This feature isn’t available right now.'
   if (result.value?.reason === 'revoked')
@@ -35,6 +37,9 @@ const message = computed(() => {
     <p v-if="props.mode === 'inline'" class="settings-note feature-lock-inline">
       <i class="pi pi-lock" aria-hidden="true"></i>
       <span>
+        <template v-if="description"
+          ><strong>{{ title }}:</strong> {{ description }}
+        </template>
         {{ message }}
         <RouterLink
           v-if="result.reason === 'not-in-plan'"
@@ -47,7 +52,8 @@ const message = computed(() => {
       <span class="icon-tile" aria-hidden="true"><i class="pi pi-lock"></i></span>
       <div class="feature-lock-copy">
         <h2>{{ title }}</h2>
-        <p>{{ message }}</p>
+        <p v-if="description" class="feature-lock-description">{{ description }}</p>
+        <p class="feature-lock-plan">{{ message }}</p>
       </div>
       <Button
         v-if="result.reason === 'not-in-plan'"

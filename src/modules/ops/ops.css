@@ -2719,3 +2719,110 @@ button.ops-row.ops-audit-open:hover {
     grid-row: 3;
   }
 }
+
+/* Gift subscription offers (GiftOffersCard.vue, GiftOfferForm.vue) */
+.ops-gift-offer-head,
+.ops-gift-offer-row .ops-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 0.7fr) 6rem 3.5rem 18.5rem;
+  gap: 16px;
+  align-items: center;
+}
+
+.ops-gift-offer-row .ops-row:hover {
+  background: transparent;
+}
+
+.ops-gift-offer-head {
+  margin-top: 6px;
+  padding: 0 0 8px;
+  border-bottom: 1px solid var(--kedak-border);
+  color: var(--kedak-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ops-gift-offer-row .ops-row-meta {
+  text-align: left;
+}
+
+.ops-gift-offer-orders-label {
+  display: none;
+}
+
+.ops-gift-offer-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.ops-gift-offer-editing {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--kedak-border);
+}
+
+.ops-gift-offer-form {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--kedak-border);
+  border-radius: 12px;
+  background: var(--kedak-subtle);
+}
+
+.ops-gift-offer-form-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ops-gift-offer-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+}
+
+.ops-gift-offer-fields .p-inputtext,
+.ops-gift-offer-fields .p-select {
+  width: 100%;
+}
+
+@media (max-width: 760px) {
+  .ops-gift-offer-head {
+    display: none;
+  }
+
+  .ops-gift-offer-row .ops-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 6px;
+  }
+
+  .ops-gift-offer-price,
+  .ops-gift-offer-seats,
+  .ops-gift-offer-orders {
+    grid-column: 1;
+  }
+
+  .ops-gift-offer-status {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .ops-gift-offer-orders-label {
+    display: inline;
+  }
+
+  .ops-gift-offer-actions {
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .ops-gift-offer-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

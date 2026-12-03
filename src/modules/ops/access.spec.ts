@@ -59,7 +59,8 @@ describe('ops access', () => {
 
   it('gives admin every page', () => {
     expect(openable('admin')).toHaveLength(pageRoles.size)
-    expect(pageRoles.size).toBe(13)
+    // 13 original pages + Legal pages + Shop (products x3, orders x2, coupons x3, gifting).
+    expect(pageRoles.size).toBe(23)
   })
 
   it('never redirects a role to a page it cannot open (no loops)', () => {

@@ -12,6 +12,8 @@ import CartLineRow from '../components/CartLineRow.vue'
 import CouponField from '../components/CouponField.vue'
 import TotalsCard from '../components/TotalsCard.vue'
 import { useCartValidation } from '../queries'
+import type { CartIssue } from '../types'
+import { useAuthStore } from '../../../stores/auth'
 
 /**
  * /shop/cart: the lines kept in this browser, checked by the API (POST /cart/validate) for
@@ -19,6 +21,9 @@ import { useCartValidation } from '../queries'
  * stop checkout; a coupon issue is only shown (the customer can remove the code).
  */
 const router = useRouter()
+const auth = useAuthStore()
+/** Checkout needs a Kedak account: signed-out visitors log in (or sign up) and come back. */
+const CHECKOUT_PATH = '/shop/checkout'
 const cart = useShopCart()
 const { lines, items, couponCode } = storeToRefs(cart)
 const validation = useCartValidation(items, () => ({ couponCode: couponCode.value }))
@@ -29,8 +34,25 @@ const stale = computed(() => validation.isPlaceholderData.value || validation.is
 function itemResult(index: number) {
   return result.value?.items.find((item) => item.index === index) ?? null
 }
+/**
+ * A gift subscription line from an old tab (phase 4): show the API's issue, or the same message
+ * when the API didn't flag it (e.g. it's the only line). It's bought from the Gift page instead.
+ */
+const GIFT_ALONE: CartIssue = {
+  code: 'gift_subscription_alone',
+  message: 'Buy a gift subscription on its own, from the Gift page. Remove it here to continue.',
+}
+function lineIssues(index: number): CartIssue[] {
+  const issues = itemResult(index)?.issues ?? []
+  if (!lines.value[index]?.giftSubscription || issues.length) return issues
+  return [GIFT_ALONE]
+}
 const canCheckout = computed(
-  () => Boolean(result.value?.canCheckout) && !stale.value && lines.value.length > 0,
+  () =>
+    Boolean(result.value?.canCheckout) &&
+    !cart.hasGiftSubscription &&
+    !stale.value &&
+    lines.value.length > 0,
 )
 const checkError = computed(() =>
   validation.isError.value
@@ -39,8 +61,8 @@ const checkError = computed(() =>
 )
 /** Pricing a newly applied (or removed) code. */
 const couponChecking = computed(() => Boolean(couponCode.value) && stale.value)
-const issueCount = computed(
-  () => result.value?.items.reduce((sum, item) => sum + item.issues.length, 0) ?? 0,
+const issueCount = computed(() =>
+  lines.value.reduce((sum, _line, index) => sum + lineIssues(index).length, 0),
 )
 </script>
 
@@ -81,7 +103,7 @@ const issueCount = computed(
               :key="line.id"
               :line="line"
               :line-total="itemResult(index)?.lineTotal ?? null"
-              :issues="itemResult(index)?.issues ?? []"
+              :issues="lineIssues(index)"
               :pricing="pricing"
               @quantity="cart.setQuantity(line.id, $event)"
               @remove="cart.remove(line.id)"
@@ -113,22 +135,48 @@ const issueCount = computed(
           <p v-if="checkError" class="upload-error" role="alert">
             <i class="pi pi-exclamation-circle" aria-hidden="true"></i><span>{{ checkError }}</span>
           </p>
-          <p v-else-if="result && !result.canCheckout" class="upload-error" role="alert">
+          <p
+            v-else-if="result && (!result.canCheckout || cart.hasGiftSubscription)"
+            class="upload-error"
+            role="alert"
+          >
             <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
             <span
               >{{ issueCount === 1 ? 'One item needs' : 'Some items need' }} attention before you
               can check out.</span
             >
           </p>
-          <Button
-            type="button"
-            class="kedak-action shop-checkout-button"
-            icon="pi pi-lock"
-            label="Checkout"
-            :disabled="!canCheckout"
-            @click="router.push({ name: 'shop-checkout' })"
-          />
-          <TextLink :to="{ name: 'shop' }">Continue shopping</TextLink>
+          <template v-if="auth.isSignedIn">
+            <Button
+              type="button"
+              class="kedak-action shop-checkout-button"
+              icon="pi pi-lock"
+              label="Checkout"
+              :disabled="!canCheckout"
+              @click="router.push({ name: 'shop-checkout' })"
+            />
+            <TextLink :to="{ name: 'shop' }">Continue shopping</TextLink>
+          </template>
+          <template v-else>
+            <p class="settings-note shop-account-note">
+              <i class="pi pi-user" aria-hidden="true"></i>
+              <span
+                >You need a free Kedak account to check out. Your cart is kept while you log in or
+                sign up.</span
+              >
+            </p>
+            <Button
+              type="button"
+              class="kedak-action shop-checkout-button"
+              icon="pi pi-sign-in"
+              label="Log in to check out"
+              :disabled="!canCheckout"
+              @click="router.push({ name: 'login', query: { redirect: CHECKOUT_PATH } })"
+            />
+            <TextLink :to="{ name: 'signup', query: { redirect: CHECKOUT_PATH } }"
+              >Create a free account</TextLink
+            >
+          </template>
         </TotalsCard>
       </aside>
     </div>

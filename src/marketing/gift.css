@@ -434,3 +434,231 @@
   font: inherit;
   cursor: pointer;
 }
+
+/* Give Kedak Connect: gift subscription chooser (GiveConnectChooser.vue) */
+.gf-give {
+  scroll-margin-top: 96px;
+}
+
+.gf-give-panel {
+  display: grid;
+  gap: 24px;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 24px 20px;
+  border: 1px solid var(--mk-accent-line);
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at 100% 0%, var(--mk-accent-soft), transparent 45%), var(--kedak-surface);
+  box-shadow: var(--mk-shadow-sm);
+}
+
+.gf-give-tabs {
+  display: flex;
+  justify-content: center;
+}
+
+.gf-give-plan {
+  display: grid;
+  gap: 6px;
+  text-align: center;
+}
+
+.gf-give-plan-name {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.gf-give-plan p {
+  max-width: 560px;
+  margin: 0 auto;
+  color: var(--kedak-secondary);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.gf-give-step {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.gf-give-step legend {
+  margin-bottom: 12px;
+  padding: 0;
+  color: var(--kedak-secondary);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.gf-lengths {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.gf-length {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--kedak-border);
+  border-radius: 14px;
+  background: var(--kedak-surface);
+  color: var(--kedak-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.gf-length:hover {
+  border-color: var(--mk-accent-line);
+}
+
+.gf-length.is-active {
+  border-color: var(--accent);
+  background: var(--mk-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.gf-length:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.gf-length-months {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.gf-length-price {
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+}
+
+.gf-length small {
+  color: var(--kedak-secondary);
+  font-size: 12.5px;
+}
+
+.gf-length-check {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  color: var(--accent-text);
+}
+
+.gf-seats-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.gf-seats-sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0;
+  color: var(--kedak-secondary);
+  font-size: 14px;
+}
+
+.gf-seats-sum strong {
+  color: var(--kedak-text);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.gf-give-from {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--kedak-secondary);
+  font-size: 13.5px;
+}
+
+.gf-give-from strong {
+  color: var(--kedak-text);
+}
+
+.gf-give-footer {
+  display: grid;
+  gap: 16px;
+  padding-top: 20px;
+  border-top: 1px solid var(--kedak-border);
+}
+
+.gf-give-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  color: var(--kedak-secondary);
+  font-size: 14px;
+}
+
+.gf-give-total strong {
+  color: var(--kedak-text);
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+}
+
+.gf-give-panel .p-button.gf-give-continue {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .gf-give .shop-fields-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 720px) {
+  .gf-give-panel {
+    padding: 40px;
+  }
+
+  .gf-give-footer {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .gf-give-total {
+    justify-content: flex-start;
+  }
+
+  .gf-give-panel .p-button.gf-give-continue {
+    width: auto;
+    padding: 0 28px;
+  }
+}
+
+.gf-give .shop-fields-grid {
+  align-items: start;
+}
+
+.gf-give .p-textarea {
+  width: 100%;
+}

@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import ActionButton from '../../../components/ActionButton.vue'
 import SkeletonText from '../../../components/skeletons/SkeletonText.vue'
+import { giftPlanLabel } from '../../../marketing/gift/gift'
 import { personalisationSummary, type ShopCartLine } from '../cart'
 import { formatMoney } from '../utils'
 import type { CartIssue, Money } from '../types'
@@ -29,7 +30,13 @@ const quantity = computed({
   get: () => props.line.quantity,
   set: (value: number) => emit('quantity', value),
 })
-const summary = computed(() => personalisationSummary(props.line))
+/** A stray gift subscription (phase 4): no product page, no quantity. */
+const gift = computed(() => props.line.giftSubscription ?? null)
+const summary = computed(() =>
+  gift.value
+    ? `Gift subscription · ${giftPlanLabel(gift.value.plan, gift.value.months, gift.value.seats)}`
+    : personalisationSummary(props.line),
+)
 const total = computed<Money>(
   () =>
     props.lineTotal ?? {
@@ -44,7 +51,11 @@ const total = computed<Money>(
     class="shop-line"
     :class="{ 'has-issue': props.issues.length, 'is-readonly': props.readonly }"
   >
+    <span v-if="gift" class="shop-line-thumb is-empty" aria-hidden="true"
+      ><i class="pi pi-gift"></i
+    ></span>
     <RouterLink
+      v-else
       :to="{ name: 'shop-product', params: { slug: props.line.slug } }"
       class="shop-line-thumb"
       :class="{ 'is-empty': !props.line.imageUrl }"
@@ -55,7 +66,11 @@ const total = computed<Money>(
       <i v-else class="pi pi-image"></i>
     </RouterLink>
     <div class="shop-line-copy">
+      <RouterLink v-if="gift" :to="{ name: 'gift', hash: '#give' }" class="shop-line-name">{{
+        props.line.name
+      }}</RouterLink>
       <RouterLink
+        v-else
         :to="{ name: 'shop-product', params: { slug: props.line.slug } }"
         class="shop-line-name"
         >{{ props.line.name }}</RouterLink
@@ -67,7 +82,7 @@ const total = computed<Money>(
       </p>
     </div>
     <div v-if="!props.readonly" class="shop-line-controls">
-      <QuantityStepper v-model="quantity" :label="`Quantity of ${props.line.name}`" />
+      <QuantityStepper v-if="!gift" v-model="quantity" :label="`Quantity of ${props.line.name}`" />
       <ActionButton
         kind="delete"
         label="Remove"

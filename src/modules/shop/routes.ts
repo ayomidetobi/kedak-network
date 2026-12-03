@@ -23,7 +23,16 @@ export const shopRoutes: RouteRecordRaw[] = [
     path: '/shop/checkout',
     name: 'shop-checkout',
     component: () => import('./views/ShopCheckoutView.vue'),
-    meta: { title: 'Checkout' },
+    // A Kedak account is needed to buy (orders, gift codes and Pro live in the workspace).
+    meta: { title: 'Checkout', requiresAuth: true },
+  },
+  {
+    // Gift subscriptions (phase 4): no account needed (guests pay with name + email); signed-in
+    // buyers get their details prefilled, so it waits for the sign-in check.
+    path: '/gift/checkout',
+    name: 'gift-checkout',
+    component: () => import('./views/GiftCheckoutView.vue'),
+    meta: { title: 'Pay for your gift', needsSignInState: true },
   },
   {
     // ?order={reference}&payment=return|cancelled (from Stripe/Paystack)

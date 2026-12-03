@@ -21,13 +21,20 @@ const props = withDefaults(
     issue?: CouponIssue | null
     /** The cart is being priced with the current code. */
     checking?: boolean
+    /**
+     * Gift subscription checkout: the code is `code` instead of the cart's, and Apply / Remove
+     * only emit `apply` / `removed`.
+     */
+    detached?: boolean
+    code?: string | null
   }>(),
-  { coupon: null, issue: null, checking: false },
+  { coupon: null, issue: null, checking: false, detached: false, code: null },
 )
-const emit = defineEmits<{ removed: [] }>()
+const emit = defineEmits<{ removed: []; apply: [code: string] }>()
 
 const cart = useShopCart()
-const { couponCode } = storeToRefs(cart)
+const { couponCode: cartCode } = storeToRefs(cart)
+const couponCode = computed(() => (props.detached ? props.code : cartCode.value))
 
 const open = ref(false)
 const typed = ref('')
@@ -72,13 +79,14 @@ function apply() {
     return
   }
   localError.value = ''
-  cart.setCoupon(code)
+  if (props.detached) emit('apply', code)
+  else cart.setCoupon(code)
   typed.value = ''
   open.value = false
 }
 
 function remove() {
-  cart.removeCoupon()
+  if (!props.detached) cart.removeCoupon()
   emit('removed')
 }
 </script>

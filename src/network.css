@@ -1394,3 +1394,59 @@ a.connect-mini-row:hover strong {
 .plans-current .plans-gift-link {
   margin-top: 12px;
 }
+
+/* Locked feature card (FeatureGate): what the feature does, then which plan has it */
+.feature-lock-copy .feature-lock-description {
+  color: var(--kedak-text);
+  line-height: 1.5;
+}
+
+.feature-lock-copy .feature-lock-plan {
+  color: var(--accent-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Plans: the "isn't in your plan" notice (what it does, the plan and price, what else it adds) */
+.notice-panel-body .plans-lock-what {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.notice-panel-body .plans-lock-plan {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 12px 0 0;
+}
+
+.plans-lock-plan .pi {
+  color: var(--accent-text);
+  font-size: 12px;
+}
+
+.notice-panel-body .plans-lock-also {
+  margin: 16px 0 8px;
+  font-weight: 600;
+}
+
+.notice-panel-body .plans-lock-list {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.plans-lock-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  line-height: 1.45;
+}
+
+.plans-lock-list .pi {
+  flex: none;
+  color: var(--accent-text);
+  font-size: 11px;
+}

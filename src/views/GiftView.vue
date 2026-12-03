@@ -12,7 +12,8 @@ import MarketingFaq from '../marketing/components/MarketingFaq.vue'
 import SectionHeading from '../marketing/components/SectionHeading.vue'
 import GiftBundleCard from '../marketing/gift/GiftBundleCard.vue'
 import GiftCardVisual from '../marketing/gift/GiftCardVisual.vue'
-import { isGiftCode, normaliseGiftCode, proMonthsLabel } from '../marketing/gift/gift'
+import GiveConnectChooser from '../marketing/gift/GiveConnectChooser.vue'
+import { giftPlanLabel, isGiftCode, normaliseGiftCode, planName } from '../marketing/gift/gift'
 import type { FaqItem } from '../marketing/types'
 import { useShopCart } from '../modules/shop/cart'
 import {
@@ -28,7 +29,9 @@ import { useAuthStore } from '../stores/auth'
 import { formatDate } from '../utils/format'
 
 /**
- * Public Gift page (/gift), on the shop's real data: gift bundles (published products with
+ * Public Gift page (/gift). Leads with "Give Kedak Connect" (phase 4: Pro/Team gift subscriptions
+ * from GET /gifting `offers`, hidden when there are none; Continue -> /gift/checkout). Then, on
+ * the shop's real data: gift bundles, only when there are some (published products with
  * `proMonths` > 0, priced in the store currency by the API), the gift option at checkout (only
  * mentioned as available when GET /gifting has it on), how it works, redeeming a Pro gift code
  * and the FAQ. Redeem: a complete code is previewed (GET /connect/gifts/{code}); signed in it is
@@ -53,6 +56,15 @@ const bundlesError = computed(() =>
     : '',
 )
 const gifting = useGiftingSettings()
+/** Gift subscriptions (phase 4): active offers, in display order. */
+const offers = computed(() => gifting.data.value?.offers ?? [])
+const offersLoading = computed(() => gifting.isPending.value)
+const hasOffers = computed(() => offers.value.length > 0)
+const hasTeamOffers = computed(() => offers.value.some((offer) => offer.plan === 'team'))
+/** The bundles section only renders while loading or when there are bundles. */
+const showBundles = computed(
+  () => productsQuery.isPending.value || bundles.value.length > 0 || Boolean(bundlesError.value),
+)
 const giftingOn = computed(() => gifting.data.value?.giftingEnabled === true)
 const giftingOff = computed(() => gifting.data.value?.giftingEnabled === false)
 const validMonths = computed(() => gifting.data.value?.giftCodeValidMonths ?? null)
@@ -128,6 +140,13 @@ const unusable = computed(() =>
     : null,
 )
 const redeemable = computed(() => previewData.value?.status === 'issued')
+/** "12 months of Kedak Connect Team · 5 seats" (codes without `plan` are Pro). */
+const previewLabel = computed(() =>
+  previewData.value
+    ? giftPlanLabel(previewData.value.plan, previewData.value.proMonths, previewData.value.seats)
+    : '',
+)
+const previewIsTeam = computed(() => previewData.value?.plan === 'team')
 
 const redeem = useRedeemGift()
 const redeemed = ref<GiftRedemption | null>(null)
@@ -165,6 +184,15 @@ async function submit() {
   }
 }
 
+/** Success copy: Pro until …, or "{team} is on Team until …". */
+const redeemedTitle = computed(() => {
+  const value = redeemed.value
+  if (!value) return ''
+  if (value.plan === 'team')
+    return `${value.teamName || 'Your team'} is on Team until ${formatDate(value.proEndsAt)}.`
+  return `Pro is active until ${formatDate(value.proEndsAt)}.`
+})
+
 function redeemAnother() {
   redeemed.value = null
   code.value = ''
@@ -173,18 +201,31 @@ function redeemAnother() {
   void nextTick(() => document.getElementById('gift-code')?.focus())
 }
 
-// Opened for redeeming (?code= after sign-in, or #redeem): scroll there once the bundles above
-// have rendered, so the section doesn't move away as they load.
+// Opened for redeeming (?code= after sign-in, or #redeem): scroll there once the sections above
+// (gift chooser, bundles) have rendered, so the section doesn't move away as they load.
 let scrollPending = Boolean(initialCode) || route.hash === '#redeem'
 function scrollToRedeem() {
-  if (!scrollPending || productsQuery.isPending.value) return
+  if (!scrollPending || productsQuery.isPending.value || gifting.isPending.value) return
   scrollPending = false
   void nextTick(() =>
     requestAnimationFrame(() => redeemRef.value?.scrollIntoView({ block: 'start' })),
   )
 }
 onMounted(scrollToRedeem)
-watch(() => productsQuery.isPending.value, scrollToRedeem)
+watch(() => productsQuery.isPending.value || gifting.isPending.value, scrollToRedeem)
+// Back from checkout to change the gift (#give): scroll there once the offers have loaded.
+watch(
+  () => gifting.isPending.value,
+  (pending) => {
+    if (pending || route.hash !== '#give') return
+    void nextTick(() =>
+      requestAnimationFrame(() =>
+        document.getElementById('give')?.scrollIntoView({ block: 'start' }),
+      ),
+    )
+  },
+  { immediate: true },
+)
 watch(
   () => route.query.code,
   (value) => {
@@ -197,23 +238,29 @@ watch(
 
 // --- Content --------------------------------------------------------------------------------------
 
-const steps = [
+const steps = computed(() => [
   {
     icon: 'pi pi-shopping-bag',
     title: 'Choose',
-    text: 'Pick a gift bundle, or anything in the shop and tick “This order is a gift” at checkout.',
+    text: hasOffers.value
+      ? 'Pick Pro or Team and how long, or a card bundle from the shop.'
+      : 'Pick a gift bundle, or anything in the shop and tick “This order is a gift” at checkout.',
   },
   {
-    icon: 'pi pi-truck',
-    title: 'We ship it to them with your message',
-    text: 'Tracked delivery to their address, with your note and the prices left out if you like.',
+    icon: hasOffers.value ? 'pi pi-envelope' : 'pi pi-truck',
+    title: hasOffers.value
+      ? 'We send it with your message'
+      : 'We ship it to them with your message',
+    text: hasOffers.value
+      ? 'Subscriptions arrive by email as soon as you pay. Cards ship with tracked delivery, prices left out.'
+      : 'Tracked delivery to their address, with your note and the prices left out if you like.',
   },
   {
     icon: 'pi pi-bolt',
-    title: 'They redeem the Pro code',
-    text: 'Bundles come with a Kedak Connect Pro code. They enter it on this page and Pro starts.',
+    title: 'They redeem the code',
+    text: 'They enter the code on this page (or press the button in the email) and their plan starts that day.',
   },
-]
+])
 
 const faq = computed<FaqItem[]>(() => [
   {
@@ -223,9 +270,9 @@ const faq = computed<FaqItem[]>(() => [
       : 'Each code has an expiry date, shown on your order next to the code.',
   },
   {
-    question: 'When does Pro start?',
+    question: 'When does the plan start?',
     answer:
-      'On the day the code is redeemed, not the day you buy it. It runs for the months in the bundle.',
+      'On the day the code is redeemed, not the day you buy it. It runs for the months you chose, and nothing renews when it ends.',
   },
   {
     question: 'What if they already have Pro?',
@@ -238,14 +285,20 @@ const faq = computed<FaqItem[]>(() => [
       'No. They only need a free Kedak Connect account. There is no card to enter and nothing renews when the gift ends.',
   },
   {
-    question: 'Where do I find the codes?',
+    question: 'Do I need an account to buy one?',
     answer:
-      'Once your order is paid, each bundle’s code is on your order page and in your receipt. Pass it on however you like.',
+      'Not for a Pro or Team gift: pay with your name and email and we send you the receipt. Card bundles and other shop items need a free account.',
   },
   {
-    question: 'Can I gift the Team plan?',
+    question: 'Where do I find the codes?',
     answer:
-      'Not yet: gift codes are for Kedak Connect Pro only. For a whole team, see how Kedak Connect works for teams.',
+      'Pro and Team gifts are emailed straight to them, and the code is on your order page too, with a button to resend the email. Bundle codes are on your order page and in your receipt.',
+  },
+  {
+    question: 'How does a Team gift work?',
+    answer: hasTeamOffers.value
+      ? 'They become the owner of a team on the Team plan, with the seats you chose, and invite their people. If they already own a team, it gets the gift. Someone who is a member of another team redeems with a different account.'
+      : 'Team gifts aren’t on sale right now. For a whole team, see how Kedak Connect works for teams.',
   },
 ])
 </script>
@@ -256,32 +309,47 @@ const faq = computed<FaqItem[]>(() => [
       <div class="mk-hero-copy">
         <p class="mk-kicker">
           <span class="mk-kicker-dot" aria-hidden="true"></span>
-          Gifts from the Kedak shop
+          Gifts from Kedak
         </p>
-        <h1 id="gift-title" class="mk-hero-title">Give the card people keep.</h1>
+        <h1 id="gift-title" class="mk-hero-title">Give Kedak Connect.</h1>
         <p class="mk-hero-intro">
-          A Kedak NFC card with months of Kedak Connect Pro makes every introduction easier. We ship
-          it to their door with your message, and they unlock Pro with a code.
+          Months of Kedak Connect Pro for one person, or the Team plan for a whole team. We email
+          your gift today, and it starts the day they redeem it. Or send a Kedak card with Pro
+          included.
         </p>
         <div class="mk-actions">
           <Button
+            v-if="hasOffers || offersLoading"
             as="a"
-            href="#bundles"
+            href="#give"
             class="kedak-action mk-cta-button"
-            label="See gift bundles"
+            label="Choose a gift"
+          />
+          <Button
+            v-else
+            as="router-link"
+            :to="bundles.length ? { name: 'gift', hash: '#bundles' } : { name: 'shop' }"
+            class="kedak-action mk-cta-button"
+            :label="bundles.length ? 'See gift bundles' : 'Browse the shop'"
           />
           <TextLink :to="{ name: 'gift', hash: '#redeem' }">Redeem a gift code</TextLink>
         </div>
         <ul class="mk-trust" aria-label="Good to know">
-          <li><i class="pi pi-check" aria-hidden="true"></i> Shipped with your message</li>
-          <li><i class="pi pi-check" aria-hidden="true"></i> Prices left out of the parcel</li>
-          <li><i class="pi pi-check" aria-hidden="true"></i> Pro starts when they redeem it</li>
+          <li><i class="pi pi-check" aria-hidden="true"></i> Emailed with your message</li>
+          <li><i class="pi pi-check" aria-hidden="true"></i> No account needed to buy</li>
+          <li><i class="pi pi-check" aria-hidden="true"></i> Starts when they redeem it</li>
         </ul>
       </div>
       <div class="gf-hero-art"><GiftCardVisual /></div>
     </section>
 
-    <section id="bundles" class="mk-section" aria-labelledby="bundles-title">
+    <GiveConnectChooser
+      v-if="offersLoading || hasOffers"
+      :offers="offers"
+      :loading="offersLoading"
+    />
+
+    <section v-if="showBundles" id="bundles" class="mk-section" aria-labelledby="bundles-title">
       <SectionHeading
         id="bundles-title"
         eyebrow="GIFT BUNDLES"
@@ -303,11 +371,7 @@ const faq = computed<FaqItem[]>(() => [
       <div v-else-if="productsQuery.isPending.value" class="gf-options" aria-busy="true">
         <GiftBundleCard v-for="index in 3" :key="index" loading />
       </div>
-      <div
-        v-else-if="bundles.length"
-        class="gf-options"
-        :class="`has-${Math.min(bundles.length, 3)}`"
-      >
+      <div v-else class="gf-options" :class="`has-${Math.min(bundles.length, 3)}`">
         <GiftBundleCard
           v-for="(product, index) in bundles"
           :key="product.slug"
@@ -316,17 +380,6 @@ const faq = computed<FaqItem[]>(() => [
           @add="addToCart"
         />
       </div>
-      <NoticePanel v-else icon="pi pi-gift" title="No gift bundles right now">
-        <p>New bundles are on the way. Anything in the shop can still be sent as a gift.</p>
-        <template #actions>
-          <Button
-            as="router-link"
-            :to="{ name: 'shop' }"
-            class="kedak-action"
-            label="Go to the shop"
-          />
-        </template>
-      </NoticePanel>
     </section>
 
     <section id="gift-anything" class="mk-section gf-anything" aria-labelledby="anything-title">
@@ -406,19 +459,28 @@ const faq = computed<FaqItem[]>(() => [
         id="redeem-title"
         eyebrow="REDEEM A GIFT"
         title="Got a gift code?"
-        intro="Enter the code you were given. Pro starts the day you redeem it, and no card is needed."
+        intro="Enter the code from your email or gift box. Pro or Team starts the day you redeem it, and no card is needed."
       />
 
-      <NoticePanel
-        v-if="redeemed"
-        icon="pi pi-check-circle"
-        :title="`Pro is active until ${formatDate(redeemed.proEndsAt)}.`"
-      >
-        <p>
-          {{ proMonthsLabel(redeemed.proMonths, 'Kedak Connect Pro') }} from {{ redeemed.code }}
+      <NoticePanel v-if="redeemed" icon="pi pi-check-circle" :title="redeemedTitle">
+        <p v-if="redeemed.plan === 'team'">
+          {{ giftPlanLabel('team', redeemed.proMonths, redeemed.seats) }} from {{ redeemed.code }}.
+          You own the team: invite your people from the Team page.
+        </p>
+        <p v-else>
+          {{ giftPlanLabel('pro', redeemed.proMonths) }} from {{ redeemed.code }}
           {{ redeemed.proMonths === 1 ? 'is' : 'are' }} now on your account. Enjoy it.
         </p>
-        <template #actions>
+        <template v-if="redeemed.plan === 'team'" #actions>
+          <Button
+            as="router-link"
+            :to="{ name: 'team' }"
+            class="kedak-action"
+            label="Open your team"
+          />
+          <TextLink :to="{ name: 'plans' }">See your plan</TextLink>
+        </template>
+        <template v-else #actions>
           <Button
             as="router-link"
             :to="{ name: 'dashboard' }"
@@ -493,15 +555,23 @@ const faq = computed<FaqItem[]>(() => [
           <NoticePanel
             v-else-if="previewData && redeemable"
             icon="pi pi-gift"
-            :title="`${proMonthsLabel(previewData.proMonths, 'Kedak Connect Pro')}.`"
+            :title="`${previewLabel}.`"
           >
             <p>
               Valid until {{ formatDate(previewData.expiresAt) }}.
               <template v-if="auth.isSignedIn"
-                >Redeem it to start Pro on {{ auth.account?.email }} today.</template
+                >Redeem it to start {{ planName(previewData.plan) }} on
+                {{ auth.account?.email }} today.</template
               >
               <template v-else
                 >Create an account or log in to redeem it. We keep your code for you.</template
+              >
+            </p>
+            <p v-if="previewIsTeam" class="settings-note">
+              <i class="pi pi-users" aria-hidden="true"></i>
+              <span
+                >You become the owner of a team on the Team plan (your own team if you already have
+                one). If you’re a member of someone else’s team, use another account.</span
               >
             </p>
             <p v-if="redeemError" class="upload-error" role="alert">
@@ -554,6 +624,14 @@ const faq = computed<FaqItem[]>(() => [
       <p class="mk-intro">A card they’ll keep, and a profile that makes it count.</p>
       <div class="mk-actions is-center">
         <Button
+          v-if="hasOffers"
+          as="a"
+          href="#give"
+          class="kedak-action mk-cta-button"
+          label="Choose a gift"
+        />
+        <Button
+          v-else-if="bundles.length"
           as="a"
           href="#bundles"
           class="kedak-action mk-cta-button"

@@ -49,7 +49,10 @@ const emit = defineEmits<{ void: [code: StaffGiftCode] }>()
           <SkeletonText v-if="!props.code" width="4rem" />
           <template v-else
             >{{ props.code.proMonths }} month{{ props.code.proMonths === 1 ? '' : 's' }} of
-            Pro</template
+            {{ props.code.plan === 'team' ? 'Team' : 'Pro'
+            }}<template v-if="props.code.plan === 'team' && props.code.seats">
+              · {{ props.code.seats }} seats</template
+            ></template
           >
         </small>
       </span>

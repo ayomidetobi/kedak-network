@@ -274,6 +274,7 @@ const submitLabel = computed(() => {
 const canSubmit = computed(
   () =>
     Boolean(result.value?.canCheckout) &&
+    !cart.hasGiftSubscription &&
     !validation.isFetching.value &&
     !busy.value &&
     !redirecting.value,
@@ -462,7 +463,7 @@ const countryOptions = COUNTRIES
     <form v-else class="order-layout shop-checkout-form" novalidate @submit.prevent="submit">
       <div class="order-primary">
         <NoticePanel
-          v-if="result && !result.canCheckout"
+          v-if="result && (!result.canCheckout || cart.hasGiftSubscription)"
           tone="warning"
           title="Some items need attention"
         >
@@ -479,16 +480,6 @@ const countryOptions = COUNTRIES
 
         <section class="info-card ops-panel" aria-labelledby="shop-contact-title">
           <h2 id="shop-contact-title">Contact</h2>
-          <p v-if="!auth.isSignedIn" class="settings-note">
-            <i class="pi pi-user" aria-hidden="true"></i>
-            <span
-              >Checking out as a guest. Have a Kedak account?
-              <RouterLink :to="{ name: 'login', query: { redirect: '/shop/checkout' } }"
-                >Log in</RouterLink
-              >
-              to see the order in your account.</span
-            >
-          </p>
           <div class="shop-fields-grid">
             <div class="people-field">
               <FloatLabel class="checkout-float-label" variant="in">

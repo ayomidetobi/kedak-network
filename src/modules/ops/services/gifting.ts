@@ -10,7 +10,8 @@
  *   POST /ops/gift-codes/{code}/void             -> StaffGiftCode (admins; 409 gift_not_voidable
  *                                                unless `issued`). Production staff get 403.
  */
-import { get, post, put } from '../../../services/http'
+import { del, get, patch, post, put } from '../../../services/http'
+import type { Money } from '../../shop/types'
 import type { Paged } from '../types'
 
 export interface StaffGiftingSettings {
@@ -36,6 +37,9 @@ export interface StaffGiftCode {
   orderId: string
   productName: string
   proMonths: number
+  /** Phase 4 (assumed on this list): Team codes carry plan and seats; older codes are Pro. */
+  plan?: 'pro' | 'team'
+  seats?: number | null
   status: StaffGiftCodeStatus
   issuedAt: string
   expiresAt: string
@@ -86,4 +90,76 @@ export async function findGiftCodes(
 
 export function voidGiftCode(code: string): Promise<StaffGiftCode> {
   return post<StaffGiftCode>(`/ops/gift-codes/${encodeURIComponent(code)}/void`)
+}
+
+// --- Gift subscription offers (shop phase 4) -----------------------------------------------------
+//   GET    /ops/gift-offers          -> { data: StaffGiftOffer[], canEdit, currency }
+//   POST   /ops/gift-offers          GiftOfferInput -> StaffGiftOffer (admins)
+//   PATCH  /ops/gift-offers/{id}     Partial<GiftOfferInput> -> StaffGiftOffer (admins)
+//   DELETE /ops/gift-offers/{id}     -> GiftOfferList (admins; 409 gift_offer_in_use once ordered)
+// 409 gift_offer_exists (plan + months taken); 422 /isActive price_required; 422 /maxSeats.
+// Audited gift_offer.created|updated|deleted.
+
+export type GiftOfferPlan = 'pro' | 'team'
+
+export interface StaffGiftOffer {
+  id: number
+  plan: GiftOfferPlan
+  months: number
+  price: Money
+  /** Minor units of the store currency; for Team it is per seat. */
+  priceAmount: number
+  perSeat: boolean
+  minSeats: number | null
+  maxSeats: number | null
+  isActive: boolean
+  displayOrder: number
+  orderCount: number
+  canDelete: boolean
+  updatedAt?: string | null
+  updatedBy?: string | null
+}
+
+export interface GiftOfferInput {
+  plan: GiftOfferPlan
+  months: number
+  priceAmount: number
+  minSeats?: number | null
+  maxSeats?: number | null
+  isActive: boolean
+  displayOrder: number
+}
+
+export interface GiftOfferList {
+  data: StaffGiftOffer[]
+  canEdit: boolean
+  currency: string
+}
+
+export const GIFT_OFFER_LIMITS = { months: { min: 1, max: 36 }, seats: { min: 2, max: 50 } }
+
+export function listGiftOffers(): Promise<GiftOfferList> {
+  return get<GiftOfferList>('/ops/gift-offers')
+}
+
+export function createGiftOffer(input: GiftOfferInput): Promise<StaffGiftOffer> {
+  return post<StaffGiftOffer>('/ops/gift-offers', input)
+}
+
+export function updateGiftOffer(
+  id: number,
+  input: Partial<GiftOfferInput>,
+): Promise<StaffGiftOffer> {
+  return patch<StaffGiftOffer>(`/ops/gift-offers/${id}`, input)
+}
+
+/** Answers the refreshed list. */
+export function deleteGiftOffer(id: number): Promise<GiftOfferList> {
+  return del<GiftOfferList>(`/ops/gift-offers/${id}`)
+}
+
+/** Staff copy for the offer error codes (the API's message is used for anything else). */
+export const GIFT_OFFER_ERROR_COPY: Record<string, string> = {
+  gift_offer_exists: 'There is already an offer for this plan and number of months.',
+  gift_offer_in_use: 'This offer has been ordered, so it can’t be deleted. Deactivate it instead.',
 }

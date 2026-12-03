@@ -16,6 +16,7 @@ import {
   FEATURE_CATEGORIES,
   FEATURE_KEYS,
   FEATURES,
+  featureExplainer,
   type FeatureKey,
   type PlanKey,
 } from '../features/catalog'
@@ -76,6 +77,32 @@ const focusFeature = computed(() => {
   const key = route.query.feature
   return typeof key === 'string' && key in FEATURES ? (key as FeatureKey) : null
 })
+/** The plan that unlocks the focused feature, its price and what else it adds for this account. */
+const focusPlan = computed(() =>
+  focusFeature.value ? features.upgradePlanFor(focusFeature.value) : null,
+)
+const focusPrice = computed(() =>
+  focusPlan.value ? planPrice(focusPlan.value.key, interval.value) : null,
+)
+/** ", from €6.40 / month (€76.80 billed yearly)" — empty for a free plan. */
+const focusPriceText = computed(() => {
+  const price = focusPrice.value
+  if (!price || price.perMonth <= 0) return ''
+  const note = price.note ? ` (${price.note.toLowerCase()})` : ''
+  return `, from ${price.amount} ${price.period}${note}`
+})
+const alsoUnlocks = computed(() => {
+  const plan = focusPlan.value
+  if (!plan || !focusFeature.value) return []
+  return FEATURE_KEYS.filter(
+    (key) =>
+      key !== focusFeature.value &&
+      FEATURES[key].plans.includes(plan.key) &&
+      features.ready.value &&
+      !features.can(key),
+  ).slice(0, 5)
+})
+
 const returnTo = computed(() => {
   const from = route.query.from
   return typeof from === 'string' && from.startsWith('/app') ? from : null
@@ -168,12 +195,35 @@ function statusFor(key: FeatureKey) {
       :title="`${FEATURES[focusFeature].label} isn’t in your plan`"
       icon="pi pi-lock"
     >
-      {{ FEATURES[focusFeature].description }}
-      <template v-if="features.upgradePlanFor(focusFeature)">
-        It’s included in {{ features.upgradePlanFor(focusFeature)!.name }}.
+      <p class="plans-lock-what">
+        {{ featureExplainer(focusFeature) }}
+      </p>
+      <p v-if="focusPlan && focusPrice" class="plans-lock-plan">
+        <i class="pi pi-star" aria-hidden="true"></i>
+        <span
+          >Included in <strong>{{ focusPlan.name }}</strong>{{ focusPriceText }}.</span
+        >
+      </p>
+      <template v-if="alsoUnlocks.length">
+        <p class="plans-lock-also">{{ focusPlan?.name }} also unlocks:</p>
+        <ul class="plans-lock-list">
+          <li v-for="key in alsoUnlocks" :key="key">
+            <i class="pi pi-check" aria-hidden="true"></i>
+            <span
+              ><strong>{{ FEATURES[key].label }}</strong> · {{ FEATURES[key].description }}</span
+            >
+          </li>
+        </ul>
       </template>
-      <template v-if="returnTo" #actions>
-        <TextLink :to="returnTo" direction="back">Back to where you were</TextLink>
+      <template v-if="focusPlan || returnTo" #actions>
+        <Button
+          v-if="focusPlan"
+          class="kedak-action"
+          :label="`Upgrade to ${focusPlan.name}`"
+          :loading="checkout.isPending.value"
+          @click="upgrade(focusPlan.key)"
+        />
+        <TextLink v-if="returnTo" :to="returnTo" direction="back">Back to where you were</TextLink>
       </template>
     </NoticePanel>
 

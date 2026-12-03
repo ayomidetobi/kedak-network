@@ -12,6 +12,7 @@ import { errorMessage } from '../../../services/errors'
 import { useAuthStore } from '../../../stores/auth'
 import { formatDate } from '../../../utils/format'
 import CancelOrderDialog from '../components/CancelOrderDialog.vue'
+import DigitalGiftCard from '../components/DigitalGiftCard.vue'
 import GiftCodesCard from '../components/GiftCodesCard.vue'
 import OrderGiftCard from '../components/OrderGiftCard.vue'
 import OrderLines from '../components/OrderLines.vue'
@@ -24,7 +25,14 @@ import { useOrder, useOrderEligibility } from '../queries'
 import { providerName } from '../services/checkout'
 import { normaliseReference } from '../services/orderAccess'
 import type { Order } from '../types'
-import { canPay, isNoOrderAccess, paymentLabel, statusMeta, visibleGiftCodes } from '../utils'
+import {
+  canPay,
+  isDigital,
+  isNoOrderAccess,
+  orderHeadline,
+  paymentLabel,
+  visibleGiftCodes,
+} from '../utils'
 
 /**
  * /shop/orders/:reference — the order for its signed-in owner, or a guest holding its access
@@ -52,7 +60,9 @@ const lookupNote = computed(() =>
     ? 'This order isn’t linked to your account. If you checked out as a guest, use the reference and email from checkout.'
     : '',
 )
-const meta = computed(() => (order.value ? statusMeta(order.value.status) : null))
+/** Digital orders (gift subscriptions, phase 4) read "Gift sent." instead of shipping copy. */
+const meta = computed(() => (order.value ? orderHeadline(order.value) : null))
+const digital = computed(() => isDigital(order.value))
 const giftCodes = computed(() => visibleGiftCodes(order.value))
 
 const eligibility = useOrderEligibility(reference, () => order.value?.status === 'confirmed')
@@ -175,7 +185,7 @@ const progressTitle = computed(() =>
             </p>
           </section>
 
-          <GiftCodesCard v-if="giftCodes.length" :codes="giftCodes" />
+          <GiftCodesCard v-if="giftCodes.length" :codes="giftCodes" :digital="digital" />
 
           <OrderLines :lines="order?.lines ?? []" :loading="!order" />
         </div>
@@ -188,6 +198,7 @@ const progressTitle = computed(() =>
             :delivery="order?.delivery"
             :total="order?.total"
             :loading="!order"
+            :no-delivery="digital"
           >
             <p class="settings-note shop-totals-note">
               <SkeletonText v-if="!order" width="9rem" />
@@ -203,7 +214,8 @@ const progressTitle = computed(() =>
             </p>
           </TotalsCard>
 
-          <OrderGiftCard v-if="order?.gift" :gift="order.gift" />
+          <DigitalGiftCard v-if="order?.gift && digital" :order="order" />
+          <OrderGiftCard v-else-if="order?.gift" :gift="order.gift" />
 
           <section
             v-if="order?.status === 'confirmed'"
@@ -213,7 +225,12 @@ const progressTitle = computed(() =>
             <h2 id="shop-change-title">Need to make a change?</h2>
             <p class="settings-note">
               <span
-                >You can cancel until we start making your order. See our
+                >{{
+                  digital
+                    ? 'You can cancel until the gift is paid and emailed.'
+                    : 'You can cancel until we start making your order.'
+                }}
+                See our
                 <RouterLink :to="{ name: 'legal', params: { page: 'refunds' } }"
                   >refund policy</RouterLink
                 >.</span

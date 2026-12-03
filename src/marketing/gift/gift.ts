@@ -28,3 +28,34 @@ export function isGiftCode(value: string): boolean {
 export function proMonthsLabel(months: number, product = 'Pro'): string {
   return `${months} month${months === 1 ? '' : 's'} of ${product}`
 }
+
+// --- Gift subscriptions (shop phase 4) ---------------------------------------------------------
+
+export type GiftPlanId = 'pro' | 'team'
+
+export const PLAN_NAMES: Record<GiftPlanId, string> = {
+  pro: 'Kedak Connect Pro',
+  team: 'Kedak Connect Team',
+}
+
+export function planName(plan: GiftPlanId | null | undefined): string {
+  return PLAN_NAMES[plan ?? 'pro'] ?? PLAN_NAMES.pro
+}
+
+export function monthsLabel(months: number): string {
+  return `${months} month${months === 1 ? '' : 's'}`
+}
+
+export function seatsLabel(seats: number): string {
+  return `${seats} seat${seats === 1 ? '' : 's'}`
+}
+
+/** "12 months of Kedak Connect Team · 5 seats", "6 months of Kedak Connect Pro". */
+export function giftPlanLabel(
+  plan: GiftPlanId | null | undefined,
+  months: number,
+  seats?: number | null,
+): string {
+  const base = proMonthsLabel(months, planName(plan))
+  return plan === 'team' && seats ? `${base} · ${seatsLabel(seats)}` : base
+}

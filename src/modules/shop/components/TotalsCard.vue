@@ -22,6 +22,8 @@ const props = withDefaults(
     deliveryPending?: string
     loading?: boolean
     titleId?: string
+    /** Digital orders (gift subscriptions): no delivery row. */
+    noDelivery?: boolean
   }>(),
   {
     title: 'Summary',
@@ -34,6 +36,7 @@ const props = withDefaults(
     deliveryPending: '',
     loading: false,
     titleId: 'shop-totals-title',
+    noDelivery: false,
   },
 )
 
@@ -63,7 +66,7 @@ const discountLabel = computed(() =>
         <template v-else>−{{ formatMoney(props.discount) }}</template>
       </strong>
     </div>
-    <div class="summary-row">
+    <div v-if="!props.noDelivery" class="summary-row">
       <span>{{ props.deliveryLabel }}</span>
       <strong>
         <SkeletonText

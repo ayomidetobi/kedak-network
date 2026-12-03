@@ -7,6 +7,8 @@ import PageHeader from '../../../components/PageHeader.vue'
 import TextLink from '../../../components/TextLink.vue'
 import { errorMessage } from '../../../services/errors'
 import { useShopCart } from '../cart'
+import { clearGiftChoice } from '../../../marketing/gift/giftChoice'
+import DigitalGiftCard from '../components/DigitalGiftCard.vue'
 import GiftCodesCard from '../components/GiftCodesCard.vue'
 import OrderGiftCard from '../components/OrderGiftCard.vue'
 import OrderLines from '../components/OrderLines.vue'
@@ -22,7 +24,7 @@ import {
   restoreAfterPaymentRedirect,
 } from '../services/orderAccess'
 import type { Order } from '../types'
-import { canPay, isNoOrderAccess, paymentLabel, visibleGiftCodes } from '../utils'
+import { canPay, isDigital, isNoOrderAccess, paymentLabel, visibleGiftCodes } from '../utils'
 
 /**
  * /shop/checkout/return?order={ref}&payment=return|cancelled — where Stripe/Paystack send the
@@ -82,11 +84,24 @@ onMounted(() => {
 
 // Paid: this cart was ordered, so empty it and forget the checkout handoff.
 const paid = computed(() => order.value?.payment.status === 'paid')
+/** A gift subscription (phase 4): emailed, nothing ships, the shop cart isn't involved. */
+const digital = computed(() => isDigital(order.value))
 watch(
   paid,
   (value) => {
     if (!value) return
     const pending = pendingOrderId()
+    if (digital.value) {
+      // The gift was bought on its own: forget the chosen gift, keep the shop cart.
+      if (!pending || normaliseReference(pending) === reference.value) clearPaymentHandoff()
+      clearGiftChoice()
+      try {
+        sessionStorage.removeItem('kedak-gift-checkout-contact')
+      } catch {
+        // Nothing to clear.
+      }
+      return
+    }
     if (!pending || normaliseReference(pending) === reference.value) {
       cart.clear()
       clearPaymentHandoff()
@@ -123,9 +138,11 @@ function onFound(found: Order) {
       :eyebrow="`KEDAK / SHOP / ORDER ${reference || ''}`.trim()"
       :title="title"
       :intro="
-        paid
-          ? 'Your order is confirmed. We’ve emailed you a receipt and will keep you posted.'
-          : undefined
+        paid && digital
+          ? `We’ve emailed your gift to ${order?.gift?.recipientName ?? 'them'}. Your receipt is on its way to you.`
+          : paid
+            ? 'Your order is confirmed. We’ve emailed you a receipt and will keep you posted.'
+            : undefined
       "
     />
 
@@ -171,7 +188,10 @@ function onFound(found: Order) {
         to change something.
       </p>
       <template #actions>
-        <TextLink :to="{ name: 'shop-cart' }" direction="back">Back to cart</TextLink>
+        <TextLink v-if="digital" :to="{ name: 'gift', hash: '#give' }" direction="back"
+          >Change your gift</TextLink
+        >
+        <TextLink v-else :to="{ name: 'shop-cart' }" direction="back">Back to cart</TextLink>
       </template>
     </NoticePanel>
 
@@ -189,9 +209,37 @@ function onFound(found: Order) {
     <div v-else-if="reference && (loading || order)" class="order-layout">
       <div class="order-primary">
         <PayNowPanel v-if="order && canPay(order) && state !== 'confirming'" :order="order" />
-        <GiftCodesCard v-if="giftCodes.length" :codes="giftCodes" />
+        <NoticePanel
+          v-if="order && digital && paid"
+          icon="pi pi-envelope"
+          :title="`We’ve emailed your gift to ${order.gift?.recipientName ?? 'them'}.`"
+        >
+          <p>
+            {{ order.gift?.recipientEmail }} has it now, with your message and a button to redeem
+            it. Their plan starts the day they redeem it. Not there? Ask them to check their spam
+            folder, or resend it.
+          </p>
+        </NoticePanel>
+        <GiftCodesCard v-if="giftCodes.length" :codes="giftCodes" :digital="digital" />
         <OrderLines :lines="order?.lines ?? []" :loading="!order" />
-        <section class="info-card ops-panel" aria-labelledby="shop-next-title">
+        <section v-if="digital" class="info-card ops-panel" aria-labelledby="shop-next-title">
+          <h2 id="shop-next-title">What happens next</h2>
+          <ol class="shop-next-steps">
+            <li>
+              <i class="pi pi-envelope" aria-hidden="true"></i>
+              <span>We email you the receipt, and them the gift as soon as it’s paid.</span>
+            </li>
+            <li>
+              <i class="pi pi-gift" aria-hidden="true"></i>
+              <span>They press “Redeem your gift” (or enter the code at kedak.site/gift).</span>
+            </li>
+            <li>
+              <i class="pi pi-bolt" aria-hidden="true"></i>
+              <span>Their plan starts that day and runs for the months you chose.</span>
+            </li>
+          </ol>
+        </section>
+        <section v-else class="info-card ops-panel" aria-labelledby="shop-next-title">
           <h2 id="shop-next-title">What happens next</h2>
           <ol class="shop-next-steps">
             <li>
@@ -221,6 +269,7 @@ function onFound(found: Order) {
           :delivery="order?.delivery"
           :total="order?.total"
           :loading="!order"
+          :no-delivery="digital"
         >
           <p v-if="order" class="settings-note shop-totals-note">
             <i
@@ -239,9 +288,11 @@ function onFound(found: Order) {
             class="kedak-action"
             label="View your order"
           />
-          <TextLink :to="{ name: 'shop' }">Continue shopping</TextLink>
+          <TextLink v-if="digital" :to="{ name: 'gift' }">Back to the Gift page</TextLink>
+          <TextLink v-else :to="{ name: 'shop' }">Continue shopping</TextLink>
         </TotalsCard>
-        <OrderGiftCard v-if="order?.gift" :gift="order.gift" />
+        <DigitalGiftCard v-if="order?.gift && digital" :order="order" />
+        <OrderGiftCard v-else-if="order?.gift" :gift="order.gift" />
       </aside>
     </div>
   </main>

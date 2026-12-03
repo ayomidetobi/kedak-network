@@ -903,3 +903,67 @@ a.shop-tile-link:focus-visible {
     grid-column: 1 / -1;
   }
 }
+
+/* Gift subscription checkout (GiftCheckoutView.vue) and digital orders (DigitalGiftCard.vue) */
+.gift-summary .ops-panel-head {
+  align-items: center;
+}
+
+.gift-summary-plan {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.gift-summary-plan > span:last-child {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.gift-summary-plan strong {
+  font-size: 16px;
+}
+
+.gift-summary-plan small {
+  color: var(--kedak-secondary);
+  font-size: 13px;
+}
+
+.gift-summary-line {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--kedak-border);
+}
+
+.gift-summary-line > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.gift-summary-line small {
+  color: var(--kedak-secondary);
+  font-size: 12.5px;
+}
+
+.gift-summary-line strong {
+  overflow-wrap: anywhere;
+}
+
+.shop-gift-resend {
+  display: grid;
+  gap: 6px;
+}
+
+.shop-digital-gift .shop-gift-facts dd {
+  overflow-wrap: anywhere;
+}
+
+.shop-digital-gift .shop-gift-resend {
+  margin-top: 14px;
+}

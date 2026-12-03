@@ -13,13 +13,14 @@ import TextLink from '../../../components/TextLink.vue'
 import SkeletonText from '../../../components/skeletons/SkeletonText.vue'
 import { errorMessage, fieldError, NotFoundError } from '../../../services/errors'
 import { confirmAction, formatDate, formatDateTime } from '../../../utils/format'
+import DigitalGiftCard from '../../shop/components/DigitalGiftCard.vue'
 import GiftCodesCard from '../../shop/components/GiftCodesCard.vue'
 import OrderGiftCard from '../../shop/components/OrderGiftCard.vue'
 import OrderLines from '../../shop/components/OrderLines.vue'
 import OrderStatusPill from '../../shop/components/OrderStatusPill.vue'
 import TotalsCard from '../../shop/components/TotalsCard.vue'
 import { providerName } from '../../shop/services/checkout'
-import { paymentLabel, statusMeta } from '../../shop/utils'
+import { isDigital, paymentLabel, statusMeta } from '../../shop/utils'
 import { formatMoney } from '../format'
 import { useAdvanceShopOrder, useDecideShopRefund, useShopOrder } from '../queries/shop'
 import { SHOP_NEXT_STATUS } from '../services/shop'
@@ -111,6 +112,9 @@ async function decide(action: 'approve' | 'decline' | 'complete') {
 }
 const refundState = computed(() => order.value?.refund?.state ?? null)
 const giftCodes = computed(() => order.value?.giftCodes ?? [])
+/** A gift subscription (phase 4): emailed on payment, no address, no fulfilment steps. */
+const digital = computed(() => isDigital(order.value))
+const digitalCode = computed(() => (digital.value ? (giftCodes.value[0] ?? null) : null))
 </script>
 
 <template>
@@ -161,11 +165,12 @@ const giftCodes = computed(() => order.value?.giftCodes ?? [])
               <dt>Phone</dt>
               <dd>
                 <SkeletonText v-if="!detail" width="7rem" />
-                <template v-else
+                <template v-else-if="detail.delivery.phone?.number"
                   >{{ detail.delivery.phone.number }} ({{
                     detail.delivery.phone.countryCode
                   }})</template
                 >
+                <template v-else>Not given</template>
               </dd>
             </div>
             <div>
@@ -175,7 +180,11 @@ const giftCodes = computed(() => order.value?.giftCodes ?? [])
                 <template v-else>{{ formatDateTime(order.placedAt) }}</template>
               </dd>
             </div>
-            <div>
+            <div v-if="digital">
+              <dt>Delivery</dt>
+              <dd>Digital: emailed to {{ order?.gift?.recipientEmail || 'the recipient' }}</dd>
+            </div>
+            <div v-else>
               <dt>{{ order?.gift ? 'Deliver to (recipient)' : 'Deliver to' }}</dt>
               <dd class="ops-shop-address">
                 <SkeletonText v-if="!detail" width="10rem" />
@@ -195,7 +204,13 @@ const giftCodes = computed(() => order.value?.giftCodes ?? [])
           </dl>
         </section>
 
-        <OrderGiftCard v-if="order?.gift" :gift="order.gift" staff title-id="ops-shop-gift" />
+        <DigitalGiftCard
+          v-if="order?.gift && digital"
+          :order="order"
+          staff
+          title-id="ops-shop-gift"
+        />
+        <OrderGiftCard v-else-if="order?.gift" :gift="order.gift" staff title-id="ops-shop-gift" />
 
         <OrderLines :lines="order?.lines ?? []" :loading="!order" staff title-id="ops-shop-items" />
 
@@ -203,6 +218,7 @@ const giftCodes = computed(() => order.value?.giftCodes ?? [])
           v-if="giftCodes.length"
           :codes="giftCodes"
           staff
+          :digital="digital"
           title-id="ops-shop-gift-codes"
         />
 
@@ -242,6 +258,13 @@ const giftCodes = computed(() => order.value?.giftCodes ?? [])
             <h2 id="ops-shop-advance">Advance status</h2>
           </div>
           <p v-if="!order" class="settings-note"><SkeletonText width="10rem" /></p>
+          <p v-else-if="digital" class="settings-note">
+            <i class="pi pi-envelope" aria-hidden="true"></i>
+            <span
+              >Digital gift: nothing to make or ship. It is marked delivered when it’s paid and the
+              gift email goes out.</span
+            >
+          </p>
           <template v-else-if="next">
             <p class="settings-note">
               <span
@@ -290,6 +313,7 @@ const giftCodes = computed(() => order.value?.giftCodes ?? [])
           :delivery="order?.delivery"
           :total="order?.total"
           :loading="!order"
+          :no-delivery="digital"
         >
           <p class="settings-note shop-totals-note">
             <SkeletonText v-if="!order" width="8rem" />
@@ -329,6 +353,16 @@ const giftCodes = computed(() => order.value?.giftCodes ?? [])
           </p>
           <p v-if="order.refund" class="settings-note">
             Refund {{ order.refund.state }} · up to {{ formatMoney(order.refund.amount) }}
+          </p>
+          <p v-if="digitalCode" class="settings-note">
+            <i class="pi pi-info-circle" aria-hidden="true"></i>
+            <span v-if="digitalCode.status === 'redeemed'"
+              >The gift code {{ digitalCode.code }} was already redeemed. A refund doesn’t take the
+              plan away: it stays until the gift ends.</span
+            >
+            <span v-else
+              >Cancelling or refunding voids the unredeemed code {{ digitalCode.code }}.</span
+            >
           </p>
           <template v-if="refundState === 'requested' || refundState === 'approved'">
             <div class="people-field">

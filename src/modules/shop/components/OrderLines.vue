@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import SkeletonRows from '../../../components/skeletons/SkeletonRows.vue'
 import SkeletonText from '../../../components/skeletons/SkeletonText.vue'
+import { giftPlanLabel } from '../../../marketing/gift/gift'
 import type { LinePersonalisation, OrderLine } from '../types'
 import { formatMoney } from '../utils'
 
@@ -14,6 +15,12 @@ const props = withDefaults(
 )
 
 function lineName(line: OrderLine): string {
+  if (!line.productName && line.giftSubscription)
+    return giftPlanLabel(
+      line.giftSubscription.plan,
+      line.giftSubscription.months,
+      line.giftSubscription.seats,
+    )
   return line.productName || line.product || (line.finish ? `${line.finish} card` : 'Item')
 }
 
@@ -52,9 +59,12 @@ function details(line: OrderLine): string[] {
         </li>
       </SkeletonRows>
       <li v-for="(line, index) in props.lines" v-else :key="index">
-        <span class="icon-tile icon-tile--small" aria-hidden="true"><i class="pi pi-box"></i></span>
+        <span class="icon-tile icon-tile--small" aria-hidden="true"
+          ><i :class="line.giftSubscription ? 'pi pi-gift' : 'pi pi-box'"></i
+        ></span>
         <span class="order-item-copy">
           <strong>{{ lineName(line) }}</strong>
+          <small v-if="line.giftSubscription">Gift subscription · emailed</small>
           <small v-if="details(line).length">{{ details(line).join(' · ') }}</small>
           <small v-else-if="line.designName">{{ line.designName }}</small>
           <a

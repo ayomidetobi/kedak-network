@@ -57,8 +57,26 @@ export interface ProductCartItemInput {
   personalisation: Personalisation | null
 }
 
+/**
+ * Gift subscription cart item (shop phase 4): an admin-priced offer for Kedak Connect Pro or Team.
+ * `seats` only for Team (min..max of the offer). Always quantity 1, alone in its cart.
+ */
+export interface GiftSubscriptionCartItemInput {
+  giftSubscription: { offer: number; seats?: number }
+  quantity: 1
+}
+
+/** Any item Connect sends to POST /cart/validate and POST /orders. */
+export type CartItemInput = ProductCartItemInput | GiftSubscriptionCartItemInput
+
 export type CartIssueCode =
-  'product_unavailable' | 'personalisation_required' | 'mixed_cart' | (string & {})
+  | 'product_unavailable'
+  | 'personalisation_required'
+  | 'mixed_cart'
+  | 'gift_offer_unavailable'
+  | 'gift_seats_invalid'
+  | 'gift_subscription_alone'
+  | (string & {})
 
 export interface CartIssue {
   code: CartIssueCode
@@ -69,6 +87,13 @@ export interface CartValidationItem {
   index: number
   finish: null
   product?: string
+  /** Gift subscription lines (phase 4). */
+  giftSubscription?: {
+    offer: number
+    plan: GiftPlan
+    months: number
+    seats: number | null
+  } | null
   name?: string
   quantity: number
   unitPrice: Money
@@ -141,7 +166,8 @@ export interface Phone {
 export interface ContactDetails {
   email: string
   fullName: string
-  phone: Phone
+  /** Required for shipped orders (the courier); optional for a digital gift subscription. */
+  phone?: Phone
 }
 
 export interface DeliveryAddress {
@@ -156,8 +182,9 @@ export interface DeliveryAddress {
 /** POST /orders. `acknowledgement` is only for card conversions, so it is never sent here. */
 export interface PlaceOrderRequest {
   contact: ContactDetails
-  deliveryAddress: DeliveryAddress
-  items: ProductCartItemInput[]
+  /** Optional (and ignored) for a digital gift-subscription order (phase 4). */
+  deliveryAddress?: DeliveryAddress
+  items: CartItemInput[]
   /** quoteToken from POST /shipping/quote. */
   shippingQuote?: string
   /** 422 pointer /couponCode (code = the CouponIssue) when it can't apply at placement. */
@@ -238,6 +265,8 @@ export interface OrderLine {
   /** Product lines: how to read `personalisation` (null for none). */
   personalisationType?: PersonalisationType | null
   personalisation?: LinePersonalisation | null
+  /** Gift subscription lines (phase 4); `productName` reads "Kedak Connect Team · 12 months · 5 seats". */
+  giftSubscription?: { plan: GiftPlan; months: number; seats: number | null } | null
   /** Conversion lines (not sold here, shown generically if ever present). */
   designName?: string
   holderName?: string
@@ -259,9 +288,13 @@ export interface OrderRefund {
   decisionNote?: string
 }
 
+/** Phase 4: `digital` when the only line is a gift subscription (no delivery, emailed). */
+export type OrderFulfilment = 'shipped' | 'digital'
+
 export interface Order {
   id: string
   flow?: OrderFlow
+  fulfilment?: OrderFulfilment
   email: string
   customerName: string
   placedAt: string
@@ -349,14 +382,20 @@ export interface GiftDetails {
   recipientEmail?: string | null
   message?: string | null
   hidePrices: boolean
+  /** Digital gifts (phase 4): when the recipient email went out, resends used and left (max 3). */
+  emailSentAt?: string | null
+  emailResends?: number
+  resendsLeft?: number
 }
 
 export type GiftCodeStatus = 'issued' | 'redeemed' | 'void' | 'expired'
 
-/** A Pro code on the buyer's order. */
+/** A gift code on the buyer's order (Pro bundles; phase 4 also gift subscriptions). */
 export interface OrderGiftCode {
   code: string
   proMonths: number
+  plan?: GiftPlan
+  seats?: number | null
   status: GiftCodeStatus
   expiresAt: string
 }
@@ -366,12 +405,18 @@ export interface GiftingSettings {
   giftingEnabled: boolean
   giftCodeValidMonths: number
   currency: string
+  /** Phase 4: active gift subscription offers, in display order (absent on older APIs). */
+  offers?: GiftOffer[]
 }
 
 /** GET /connect/gifts/{code} (public): what a code is, before sign-in. */
 export interface GiftCodePreview {
   code: string
+  /** Months of the plan (Pro or Team). */
   proMonths: number
+  /** Phase 4 (older codes are Pro). */
+  plan?: GiftPlan
+  seats?: number | null
   status: GiftCodeStatus
   expiresAt: string
 }
@@ -382,15 +427,39 @@ export interface GiftRedemption {
   proMonths: number
   proStartsAt: string
   proEndsAt: string
-  plan: 'pro'
+  plan: GiftPlan
+  /** Team codes (phase 4). */
+  seats?: number | null
+  teamId?: number | string | null
+  /** Assumed: the team's name, when the API includes it. */
+  teamName?: string | null
 }
 
 /** GET /connect/me/gifts: the signed-in user's redeemed gifts. */
 export interface MyGift {
   code: string
   proMonths: number
+  plan?: GiftPlan
+  seats?: number | null
   proStartsAt: string
   proEndsAt: string
 }
 
 export const GIFT_LIMITS = { recipientName: 150, message: 300 }
+
+// --- Gift subscriptions (shop phase 4) -----------------------------------------------------------
+
+export type GiftPlan = 'pro' | 'team'
+
+/** An active gift subscription offer (GET /gifting `offers`). Team prices are per seat. */
+export interface GiftOffer {
+  id: number
+  plan: GiftPlan
+  months: number
+  price: Money
+  perSeat: boolean
+  minSeats: number | null
+  maxSeats: number | null
+}
+
+export const GIFT_RESEND_LIMIT = 3
