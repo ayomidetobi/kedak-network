@@ -8,6 +8,7 @@ import { useTheme } from '../../../composables/useTheme'
 import { useAuthStore } from '../../../stores/auth'
 import { canOpen, opsHome } from '../access'
 import { OPS_NAV_SECTIONS } from '../navigation'
+import StaffTwoStepGate from '../components/StaffTwoStepGate.vue'
 
 /**
  * The staff shell for /ops: same look as the workspace (top bar, grouped sidebar that becomes a
@@ -41,6 +42,7 @@ watch(
   () => {
     drawerOpen.value = false
     accountOpen.value = false
+    void auth.recheckStaff() // an expired two-step code locks Ops again
   },
 )
 
@@ -186,7 +188,9 @@ async function signOut() {
       ></button>
 
       <div class="connect-content">
-        <RouterView v-slot="{ Component }">
+        <!-- Staff owe a two-step code first (the API refuses staff data until then). -->
+        <StaffTwoStepGate v-if="auth.needsStaffCode" />
+        <RouterView v-else v-slot="{ Component }">
           <main v-if="pending || !Component" class="journey-main page-loader" aria-busy="true">
             <BarsLoader size="large" label="Loading page" />
           </main>

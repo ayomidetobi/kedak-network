@@ -24,6 +24,16 @@ export interface Account {
   provider?: 'email' | 'google'
   /** Set for a read-only demo session (POST /connect/demo/sessions): when it ends. */
   demo?: { endsAt: string } | null
+  /** Staff only: two-step sign-in state. Ops stays locked until `verified` (the API enforces it). */
+  staffMfa?: StaffMfaState
+}
+
+export interface StaffMfaState {
+  required: boolean
+  /** An authenticator app is set up (otherwise Ops asks to set one up first). */
+  enabled: boolean
+  /** This session entered a code recently enough (the API asks again after 12 hours). */
+  verified: boolean
 }
 
 // --- Profiles ----------------------------------------------------------------------------

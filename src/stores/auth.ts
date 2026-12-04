@@ -79,6 +79,31 @@ export const useAuthStore = defineStore('auth', () => {
     signedIn(await startDemoSession(token))
   }
 
+  /** Staff who still owe a two-step code: Ops shows the code screen instead of the page. */
+  const needsStaffCode = computed(() => {
+    const mfa = account.value?.staffMfa
+    return Boolean(mfa && mfa.required && !mfa.verified)
+  })
+
+  /** A code was accepted: the API set new cookies; cached staff data (403s) is refetched. */
+  function staffVerified(next: Account) {
+    account.value = next
+    queryClient.clear()
+  }
+
+  /** Re-reads /auth/me (staff only, at most every 5 minutes) so an expired code locks Ops again. */
+  let checkedAt = 0
+  async function recheckStaff() {
+    if (!account.value?.staffMfa || Date.now() - checkedAt < 5 * 60_000) return
+    checkedAt = Date.now()
+    try {
+      const next = await authApi.currentAccount()
+      if (next) account.value = next
+    } catch {
+      // keep the current state; the API still refuses anything not allowed
+    }
+  }
+
   async function updateName(name: string) {
     account.value = await authApi.updateName(name)
   }
@@ -106,6 +131,9 @@ export const useAuthStore = defineStore('auth', () => {
     isStaff,
     isAdmin,
     staffRole,
+    needsStaffCode,
+    staffVerified,
+    recheckStaff,
     isDemo,
     demoEndsAt,
     restore,

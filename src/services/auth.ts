@@ -29,7 +29,13 @@ export interface ApiUser {
   createdAt?: string
   dateJoined?: string
   /** Core addition (accounts UserSerializer): role is customer, production, ops or admin. */
-  access?: { role?: string; staff?: boolean; roles?: string[] }
+  access?: {
+    role?: string
+    staff?: boolean
+    roles?: string[]
+    /** Staff only: two-step sign-in (apps.accounts.staff_mfa). */
+    mfa?: { required: boolean; enabled: boolean; verified: boolean }
+  }
   /** Only on read-only demo sessions (docs/networking-api-requirements.md#demo-access). */
   demo?: { endsAt: string } | null
 }
@@ -57,6 +63,7 @@ export function toAccount(user: ApiUser): Account {
     role: roleOf(user),
     provider: user.provider,
     ...(user.demo?.endsAt ? { demo: { endsAt: user.demo.endsAt } } : {}),
+    ...(user.access?.mfa ? { staffMfa: { ...user.access.mfa } } : {}),
   }
 }
 
