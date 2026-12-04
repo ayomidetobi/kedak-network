@@ -39,7 +39,6 @@ const interval = ref<BillingInterval>('year')
 
 const SEATS = PLAN_LIMITS.team.teamSeats ?? 0
 const TALK_URL = 'mailto:support@kedak.site?subject=Kedak%20Connect%20for%20teams'
-const SHOP_URL = 'https://kedak-card.netlify.app'
 
 const startTeam = computed<RouteLocationRaw>(() =>
   auth.isSignedIn
@@ -476,11 +475,9 @@ const faq = computed<FaqItem[]>(() => [
       >
         <div class="tm-faq-links">
           <MailLink :href="TALK_URL">Talk to us</MailLink>
-          <a :href="SHOP_URL" target="_blank" rel="noopener" class="tm-shop-link">
+          <RouterLink :to="{ name: 'shop' }" class="tm-shop-link">
             Order cards from the Kedak shop
-            <i class="pi pi-external-link" aria-hidden="true"></i>
-            <span class="sr-only">(opens in a new tab)</span>
-          </a>
+          </RouterLink>
         </div>
       </SectionHeading>
       <MarketingFaq :items="faq" />
@@ -503,7 +500,7 @@ const faq = computed<FaqItem[]>(() => [
       </div>
       <p class="mk-cta-note">
         Need cards for everyone?
-        <a :href="SHOP_URL" target="_blank" rel="noopener">Order them from the Kedak shop</a>
+        <RouterLink :to="{ name: 'shop' }">Order them from the Kedak shop</RouterLink>
       </p>
     </section>
   </main>

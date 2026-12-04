@@ -11,7 +11,6 @@ withDefaults(defineProps<{ title?: string; text?: string }>(), {
 })
 
 const auth = useAuthStore()
-const SHOP_URL = 'https://kedak-card.netlify.app'
 </script>
 
 <template>
@@ -31,7 +30,7 @@ const SHOP_URL = 'https://kedak-card.netlify.app'
     </div>
     <p class="mk-cta-note">
       No Kedak card yet?
-      <a :href="SHOP_URL" target="_blank" rel="noopener">Order one from the Kedak shop</a>
+      <RouterLink :to="{ name: 'shop' }">Order one from the Kedak shop</RouterLink>
     </p>
   </section>
 </template>

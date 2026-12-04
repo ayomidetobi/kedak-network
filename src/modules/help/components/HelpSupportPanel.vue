@@ -8,9 +8,6 @@ withDefaults(defineProps<{ title?: string; text?: string }>(), {
   title: 'Still need help?',
   text: 'Tell us what you were trying to do and we will help. We reply by email.',
 })
-
-/** The shop sells and delivers the Kedak card; its help covers orders. */
-const SHOP_URL = 'https://kedak-card.netlify.app'
 </script>
 
 <template>
@@ -43,7 +40,7 @@ const SHOP_URL = 'https://kedak-card.netlify.app'
         <i class="pi pi-credit-card" aria-hidden="true"></i>
         <span
           >Ordering a card?
-          <a :href="SHOP_URL" target="_blank" rel="noopener">Visit the Kedak shop</a></span
+          <RouterLink :to="{ name: 'shop' }">Visit the Kedak shop</RouterLink></span
         >
       </li>
     </ul>

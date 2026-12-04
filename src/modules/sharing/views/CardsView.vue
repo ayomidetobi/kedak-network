@@ -12,7 +12,8 @@ import { formatNumber } from '../../../utils/format'
 import CardRow from '../components/CardRow.vue'
 import RegisterCardForm from '../components/RegisterCardForm.vue'
 import { useCardAssignee } from '../composables/useCardAssignee'
-import { CARD_STATUS, KEDAK_SHOP_URL } from '../utils/cards'
+import TextLink from '../../../components/TextLink.vue'
+import { CARD_STATUS, KEDAK_SHOP_ROUTE } from '../utils/cards'
 
 /** Smart cards: my Kedak NFC cards, their status and the profile each one opens. */
 const cards = useCards()
@@ -50,24 +51,7 @@ const showRegister = ref(false)
       intro="Your Kedak metal NFC cards. Choose which profile each card opens; no reprogramming needed."
     >
       <template #actions>
-        <a
-          :href="KEDAK_SHOP_URL"
-          target="_blank"
-          rel="noopener"
-          class="text-link text-link--forward"
-        >
-          <span class="text-link-label">Order a Kedak card</span>
-          <svg
-            class="text-link-arrow"
-            width="16"
-            height="16"
-            viewBox="0 0 16 16"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path d="M3 8h10M9 4l4 4-4 4" />
-          </svg>
-        </a>
+        <TextLink :to="KEDAK_SHOP_ROUTE">Order a Kedak card</TextLink>
       </template>
     </PageHeader>
 
@@ -142,24 +126,7 @@ const showRegister = ref(false)
             title="No cards yet"
             text="Tap the Kedak card you received with your phone, or enter its activation code. No card yet? Order one from the Kedak shop."
           >
-            <a
-              :href="KEDAK_SHOP_URL"
-              target="_blank"
-              rel="noopener"
-              class="text-link text-link--forward"
-            >
-              <span class="text-link-label">Order a Kedak card</span>
-              <svg
-                class="text-link-arrow"
-                width="16"
-                height="16"
-                viewBox="0 0 16 16"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path d="M3 8h10M9 4l4 4-4 4" />
-              </svg>
-            </a>
+            <TextLink :to="KEDAK_SHOP_ROUTE">Order a Kedak card</TextLink>
           </EmptyState>
           <EmptyState
             v-else-if="!visible.length"

@@ -36,4 +36,5 @@ export const CARD_ACTIONS: Record<
   },
 }
 
-export const KEDAK_SHOP_URL = 'https://kedak-card.netlify.app'
+/** The Kedak shop in this app, where the metal card is ordered. */
+export const KEDAK_SHOP_ROUTE = { name: 'shop' } as const

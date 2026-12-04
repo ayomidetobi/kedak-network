@@ -51,7 +51,7 @@ export function exampleProfile(): Profile {
       {
         id: 'lnk_ex1',
         title: 'Order a metal card',
-        url: 'https://kedak-card.netlify.app',
+        url: 'https://kedak.site/shop',
         icon: 'pi pi-credit-card',
       },
       {
