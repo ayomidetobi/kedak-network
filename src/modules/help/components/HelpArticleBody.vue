@@ -1,13 +1,18 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { AppRouteName, HelpBlock } from '../types'
+import type { HelpBlock } from '../types'
 import HelpInline from './HelpInline.vue'
 import { slugify } from '../utils/text'
 
-/** Renders structured article blocks. No raw HTML is ever injected. */
-const props = defineProps<{ blocks: HelpBlock[] }>()
+/**
+ * Renders structured article blocks. No raw HTML is ever injected. `goContext` is the small
+ * label above each app link ("In Ops" for the staff guide).
+ */
+const props = withDefaults(defineProps<{ blocks: HelpBlock[]; goContext?: string }>(), {
+  goContext: 'In your workspace',
+})
 
-type GoBlock = { type: 'go'; to: AppRouteName; label: string }
+type GoBlock = Extract<HelpBlock, { type: 'go' }>
 type Piece =
   { kind: 'block'; block: Exclude<HelpBlock, GoBlock> } | { kind: 'go'; links: GoBlock[] }
 
@@ -45,7 +50,7 @@ const CALLOUTS = {
         >
           <span class="help-go-icon" aria-hidden="true"><i class="pi pi-arrow-up-right"></i></span>
           <span class="help-go-copy">
-            <small>In your workspace</small>
+            <small>{{ goContext }}</small>
             <strong>{{ link.label }}</strong>
           </span>
           <svg

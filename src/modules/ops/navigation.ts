@@ -42,4 +42,8 @@ export const OPS_NAV_SECTIONS: NavSection[] = [
       { name: 'ops-audit', label: 'Audit log', icon: 'pi pi-history' },
     ],
   },
+  {
+    title: 'Help',
+    items: [{ name: 'ops-guide', label: 'Staff guide', icon: 'pi pi-question-circle' }],
+  },
 ]

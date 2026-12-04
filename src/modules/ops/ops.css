@@ -2904,3 +2904,113 @@ button.ops-row.ops-audit-open:hover {
   background: var(--kedak-subtle);
   list-style: none;
 }
+
+/* Staff guide (/ops/guide): reuses the help center article styles (help.css) */
+.ops-guide {
+  --mk-shadow-sm: 0 1px 2px rgb(23 23 25 / 4%), 0 2px 8px rgb(23 23 25 / 4%);
+  --mk-shadow-lg: 0 2px 6px rgb(23 23 25 / 4%), 0 24px 56px rgb(23 23 25 / 10%);
+  --mk-radius: 16px;
+  --mk-ink-soft: color-mix(in srgb, var(--kedak-text) 6%, var(--kedak-surface));
+  --mk-accent-soft: color-mix(in srgb, var(--accent) 10%, var(--kedak-surface));
+  --mk-accent-line: color-mix(in srgb, var(--accent) 32%, var(--kedak-border));
+}
+
+:root.kedak-dark .ops-guide {
+  --mk-shadow-sm: 0 1px 2px rgb(0 0 0 / 30%);
+  --mk-shadow-lg: 0 2px 6px rgb(0 0 0 / 30%), 0 24px 56px rgb(0 0 0 / 45%);
+}
+
+.ops-guide .ops-panel-head h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ops-guide .ops-panel-head h2 .pi {
+  color: var(--accent-text);
+}
+
+.ops-guide-list {
+  display: grid;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ops-guide-list li + li {
+  border-top: 1px solid var(--kedak-border);
+}
+
+.ops-guide-link {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 4px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.ops-guide-link-copy {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ops-guide-link strong {
+  font-weight: 600;
+}
+
+.ops-guide-link small {
+  color: var(--kedak-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.ops-guide-link .pi {
+  color: var(--kedak-secondary);
+  transition: transform 0.15s ease;
+}
+
+.ops-guide-link:hover strong {
+  color: var(--accent-text);
+}
+
+.ops-guide-link:hover .pi {
+  transform: translateX(2px);
+  color: var(--accent-text);
+}
+
+.ops-guide-layout {
+  margin-top: 8px;
+}
+
+.ops-guide-related {
+  margin-top: 48px;
+  padding-top: 24px;
+  border-top: 1px solid var(--kedak-border);
+}
+
+.ops-guide-related h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.ops-guide-related ul {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ops-guide-related a {
+  color: var(--accent-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ops-guide-link .pi {
+    transition: none;
+  }
+}

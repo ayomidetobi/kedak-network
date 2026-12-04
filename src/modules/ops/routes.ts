@@ -198,6 +198,12 @@ export const opsRoutes: RouteRecordRaw[] = [
         component: () => import('./views/OpsAuditView.vue'),
         meta: { title: 'Audit log', requiresAuth: true, staffRoles: OPS_AND_ADMIN },
       },
+      {
+        path: 'guide/:slug?',
+        name: 'ops-guide',
+        component: () => import('./views/OpsGuideView.vue'),
+        meta: { title: 'Staff guide', requiresAuth: true, staffRoles: ALL_STAFF },
+      },
     ],
   },
 ]

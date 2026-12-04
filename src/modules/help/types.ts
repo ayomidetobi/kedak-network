@@ -25,6 +25,10 @@ export type AppRouteName =
   | 'plans'
   | 'settings'
 
+/** Ops pages the staff guide (src/modules/ops/guide.ts) links to. */
+export type OpsRouteName =
+  'ops-cards' | 'ops-shop-orders' | 'ops-accounts' | 'ops-teams' | 'ops-audit'
+
 /** Text may contain **bold** and `code` only. Nothing else is interpreted. */
 export type HelpBlock =
   | { type: 'h'; text: string }
@@ -34,7 +38,7 @@ export type HelpBlock =
   | { type: 'tip'; text: string }
   | { type: 'note'; text: string }
   | { type: 'warning'; text: string }
-  | { type: 'go'; to: AppRouteName; label: string }
+  | { type: 'go'; to: AppRouteName | OpsRouteName; label: string }
 
 export interface HelpArticle {
   slug: string
