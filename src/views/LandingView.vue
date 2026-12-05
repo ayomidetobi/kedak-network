@@ -18,6 +18,7 @@ import AnalyticsMock from '../marketing/mocks/AnalyticsMock.vue'
 import LeadsMock from '../marketing/mocks/LeadsMock.vue'
 import PaperCardMock from '../marketing/mocks/PaperCardMock.vue'
 import ProfileEditorMock from '../marketing/mocks/ProfileEditorMock.vue'
+import ScanMock from '../marketing/mocks/ScanMock.vue'
 import ShareMock from '../marketing/mocks/ShareMock.vue'
 import StepVisual from '../marketing/mocks/StepVisual.vue'
 import TeamMock from '../marketing/mocks/TeamMock.vue'
@@ -93,6 +94,18 @@ const features = [
       'Import and export your list as CSV',
     ],
     mock: LeadsMock,
+  },
+  {
+    id: 'scanner',
+    eyebrow: 'CARD SCANNER',
+    title: 'Got a paper card? Scan it.',
+    text: 'Take a photo of a business card, an event badge or a QR code and the details fill in for you. Check them, save, and they join the rest of your contacts, ready for a tag and a note.',
+    points: [
+      'Reads business cards, event badges and QR codes',
+      'Fills in name, role, company, phone, email and website',
+      'The photo is only used to read the details. It isn’t stored',
+    ],
+    mock: ScanMock,
   },
   {
     id: 'sharing',
@@ -180,6 +193,11 @@ const faq: FaqItem[] = [
     question: 'Do you print paper business cards?',
     answer:
       'No. On Pro and Team you design your card in the workspace, from our templates or with your own artwork, and download a print-ready PDF for any printer. Every card carries your QR code, so the people you meet can open your profile and share their details.',
+  },
+  {
+    question: 'Can I save someone who hands me a paper card?',
+    answer:
+      'Yes. Scan their business card, event badge or QR code from Contacts or your QR code page, check the details and save. The Free plan includes 5 AI scans a month, and Pro and Team include 100 (per member on Team). When those run out, cards are read on your phone instead, which is a little less accurate.',
   },
   {
     question: 'How does billing work for teams?',

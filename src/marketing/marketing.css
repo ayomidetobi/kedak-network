@@ -3852,3 +3852,171 @@
   aspect-ratio: 1 / 1;
   background: #fff;
 }
+
+/* Card scanner mock (landing features) */
+.mk-scan-camera {
+  width: min(100%, 360px);
+  overflow: hidden;
+}
+
+.mk-scan-frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 34px 26px 58px;
+  /* The camera view: dark in both themes, as a phone camera is. */
+  background:
+    radial-gradient(circle at 30% 20%, rgb(255 255 255 / 8%), transparent 55%),
+    linear-gradient(160deg, #2a2a2e, #141416);
+  overflow: hidden;
+}
+
+.mk-scan-corner {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-color: var(--accent);
+  border-style: solid;
+  border-width: 0;
+}
+
+.mk-scan-corner.is-tl {
+  top: 16px;
+  left: 14px;
+  border-top-width: 3px;
+  border-left-width: 3px;
+  border-top-left-radius: 8px;
+}
+
+.mk-scan-corner.is-tr {
+  top: 16px;
+  right: 14px;
+  border-top-width: 3px;
+  border-right-width: 3px;
+  border-top-right-radius: 8px;
+}
+
+.mk-scan-corner.is-bl {
+  bottom: 40px;
+  left: 14px;
+  border-bottom-width: 3px;
+  border-left-width: 3px;
+  border-bottom-left-radius: 8px;
+}
+
+.mk-scan-corner.is-br {
+  bottom: 40px;
+  right: 14px;
+  border-bottom-width: 3px;
+  border-right-width: 3px;
+  border-bottom-right-radius: 8px;
+}
+
+.mk-scan-card {
+  width: 100%;
+  aspect-ratio: 1.75;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 8px;
+  background: #fbfaf7;
+  color: #171719;
+  box-shadow: 0 12px 28px rgb(0 0 0 / 45%);
+  transform: rotate(-3deg);
+}
+
+.mk-scan-card-copy {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+
+.mk-scan-card-copy strong {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.mk-scan-card-copy small {
+  margin-bottom: 6px;
+  color: #c4622d;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.mk-scan-card-copy i {
+  display: block;
+  width: 60%;
+  height: 5px;
+  border-radius: 3px;
+  background: #d9d6d0;
+}
+
+.mk-scan-card-copy i.is-long {
+  width: 82%;
+}
+
+.mk-scan-card-qr {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 4px;
+  background:
+    conic-gradient(#171719 25%, transparent 0 50%, #171719 0 75%, transparent 0) 0 0 / 11px 11px,
+    #ffffff;
+  outline: 3px solid #ffffff;
+}
+
+.mk-scan-line {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 50%;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 14px 2px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mk-scan-line {
+    animation: mk-scan-sweep 2.8s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes mk-scan-sweep {
+  from {
+    top: 22%;
+  }
+
+  to {
+    top: 72%;
+  }
+}
+
+.mk-scan-result {
+  display: grid;
+  gap: 8px;
+  width: 230px;
+  margin: -52px 0 0 auto;
+  padding: 16px;
+  position: relative;
+}
+
+.mk-scan-result-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-size: 14px;
+}
+
+.mk-scan-result-head strong {
+  font-weight: 600;
+}
+
+.mk-scan-result-head .pi {
+  color: var(--kedak-message-success-text, var(--accent));
+}
