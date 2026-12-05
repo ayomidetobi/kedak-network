@@ -10,6 +10,7 @@ import EmptyState from '../../../components/EmptyState.vue'
 import NoticePanel from '../../../components/NoticePanel.vue'
 import PageHeader from '../../../components/PageHeader.vue'
 import SkeletonRows from '../../../components/skeletons/SkeletonRows.vue'
+import TextLink from '../../../components/TextLink.vue'
 import { useContactsPage, useDeleteContacts, useSetTags, useTags } from '../../../queries/contacts'
 import {
   CONTACT_SOURCES,
@@ -222,6 +223,7 @@ async function exportCsv() {
           icon="pi pi-user-plus"
           label="Add contact"
         />
+        <TextLink :to="{ name: 'contact-scan' }">Scan a card</TextLink>
       </template>
     </PageHeader>
 

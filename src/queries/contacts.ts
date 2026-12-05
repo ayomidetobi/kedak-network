@@ -91,6 +91,24 @@ export function useDeleteContacts() {
   })
 }
 
+/** This month's AI card scans (Scan page). */
+export function useScanQuota() {
+  return useQuery({
+    queryKey: queryKeys.contacts.scanQuota(),
+    queryFn: () => contactsApi.getScanQuota(),
+    staleTime: 60_000,
+  })
+}
+
+/** Reads one card photo with the AI reader and stores the new quota. */
+export function useScanCard() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (image: Blob) => contactsApi.scanCard(image),
+    onSuccess: (result) => client.setQueryData(queryKeys.contacts.scanQuota(), result.quota),
+  })
+}
+
 export function useAddNote() {
   const saved = useContactsSaved()
   return useMutation({

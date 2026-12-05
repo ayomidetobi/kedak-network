@@ -1752,3 +1752,138 @@ a.conn-integration-card:focus-visible {
 .conn-import-table td {
   overflow-wrap: normal;
 }
+
+/* Card scanner (contacts/scan) */
+.conn-scan-pick {
+  display: grid;
+  gap: 16px;
+}
+
+.conn-scan-drop {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 28px 16px;
+  border: 1px dashed var(--kedak-border);
+  border-radius: var(--kedak-card-radius);
+  text-align: center;
+}
+
+.conn-scan-drop p {
+  margin: 0;
+}
+
+.conn-scan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 18px;
+}
+
+form.conn-scan-pick .conn-scan-actions {
+  justify-content: flex-start;
+}
+
+.conn-scan-tips {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--kedak-secondary);
+  font-size: 13px;
+}
+
+.conn-scan-textarea {
+  width: 100%;
+  min-height: 160px;
+}
+
+.conn-scan-reading {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding-block: 28px;
+}
+
+.conn-scan-status {
+  margin: 0;
+  color: var(--kedak-secondary);
+  font-size: 14px;
+}
+
+.conn-scan-thumb {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  max-height: 240px;
+  object-fit: contain;
+  border: 1px solid var(--kedak-border);
+  border-radius: var(--kedak-card-radius);
+  background: var(--kedak-surface);
+}
+
+.conn-scan-review-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 14px;
+}
+
+.conn-scan-review-head .settings-note {
+  margin: 0;
+}
+
+.conn-scan-review {
+  display: grid;
+  gap: 18px;
+  align-items: start;
+}
+
+.conn-scan-source {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.conn-scan-raw summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.conn-scan-raw pre {
+  max-height: 220px;
+  margin: 8px 0 6px;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px solid var(--kedak-border);
+  border-radius: 10px;
+  color: var(--kedak-text);
+  font:
+    12px/1.5 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.conn-scan-raw small {
+  color: var(--kedak-secondary);
+  font-size: 12px;
+}
+
+@media (min-width: 900px) {
+  .conn-scan-review {
+    grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+  }
+
+  .conn-scan-source {
+    position: sticky;
+    top: 88px;
+  }
+}

@@ -16,6 +16,7 @@ export const queryKeys = {
     all: () => ['contacts'] as const,
     list: (filters: ContactFilters) => ['contacts', 'list', filters] as const,
     detail: (id: string) => ['contacts', 'detail', id] as const,
+    scanQuota: () => ['contacts', 'scan-quota'] as const,
   },
   tags: () => ['tags'] as const,
   leads: {

@@ -426,6 +426,38 @@ interface ApiImportPreview {
   previewToken: string
 }
 
+// --- Card scanner (AI reader on the API; the on-device reader is the fallback) -----------------
+
+export interface ScanQuota {
+  /** AI scans a month on this plan (null = unlimited). */
+  limit: number | null
+  used: number
+  remaining: number | null
+  resetsAt: string
+}
+
+export type ScanDraft = Pick<
+  ContactInput,
+  'fullName' | 'email' | 'phone' | 'company' | 'jobTitle' | 'website' | 'location'
+>
+
+export interface CardScanResult {
+  draft: ScanDraft
+  provider: string
+  quota: ScanQuota
+}
+
+/** Sends one card photo (a small JPEG) to the AI reader. The API never stores it. */
+export async function scanCard(image: Blob): Promise<CardScanResult> {
+  const form = new FormData()
+  form.append('image', image, 'card.jpg')
+  return post<CardScanResult>('/connect/contacts/scan', form)
+}
+
+export async function getScanQuota(): Promise<ScanQuota> {
+  return get<ScanQuota>('/connect/contacts/scan/quota')
+}
+
 /** Uploads the chosen file; the API parses, validates and flags duplicates (writes nothing). */
 export async function previewContactsImport(file: File): Promise<ContactImportPreview> {
   if (file.size > 2_000_000) {

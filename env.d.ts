@@ -11,6 +11,8 @@ interface ImportMetaEnv {
   readonly VITE_FEATURE_FLAGS?: string
   /** Google OAuth web client ID for "Continue with Google"; empty hides the live button. */
   readonly VITE_GOOGLE_CLIENT_ID?: string
+  /** Set by vite.config.ts: versioned path of the card scanner engines (OCR, QR). */
+  readonly VITE_SCAN_BASE: string
 }
 
 interface ImportMeta {

@@ -15,6 +15,12 @@ export const connectionsRoutes: RouteRecordRaw[] = [
     meta: { title: 'Add contact', navParent: 'contacts' },
   },
   {
+    path: 'contacts/scan',
+    name: 'contact-scan',
+    component: () => import('./views/ContactScanView.vue'),
+    meta: { title: 'Scan a card', navParent: 'contacts' },
+  },
+  {
     path: 'contacts/:id/edit',
     name: 'contact-edit',
     component: () => import('./views/ContactFormView.vue'),

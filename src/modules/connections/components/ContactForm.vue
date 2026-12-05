@@ -15,6 +15,8 @@ import TagPicker from './TagPicker.vue'
 const props = withDefaults(
   defineProps<{
     contact?: Contact | null
+    /** New contact only: details to start from (card scanner). */
+    draft?: ContactInput | null
     tags: Tag[]
     tagsLoading?: boolean
     saving?: boolean
@@ -23,6 +25,7 @@ const props = withDefaults(
   }>(),
   {
     contact: null,
+    draft: null,
     tagsLoading: false,
     saving: false,
     error: undefined,
@@ -58,6 +61,25 @@ watch(
       tagIds: [...contact.tagIds],
       favourite: contact.favourite,
     })
+  },
+  { immediate: true },
+)
+
+watch(
+  () => props.draft,
+  (draft) => {
+    if (!draft || props.contact) return
+    for (const key of [
+      'fullName',
+      'email',
+      'phone',
+      'company',
+      'jobTitle',
+      'website',
+      'location',
+    ] as const) {
+      form[key] = draft[key] ?? ''
+    }
   },
   { immediate: true },
 )

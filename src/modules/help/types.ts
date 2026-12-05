@@ -12,6 +12,7 @@ export type AppRouteName =
   | 'email-signature'
   | 'backgrounds'
   | 'contacts'
+  | 'contact-scan'
   | 'leads'
   | 'tags'
   | 'analytics'

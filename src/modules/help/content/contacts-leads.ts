@@ -103,6 +103,52 @@ export const contactsLeads: HelpArticle[] = [
     related: ['contacts-leads/tags-and-notes', 'contacts-leads/import-export-csv'],
   },
   {
+    slug: 'scan-a-card',
+    title: 'Scan a business card, badge or QR code',
+    summary: 'Turn a paper card, an event badge or a QR code into a contact without typing.',
+    updated: '2026-12-05',
+    body: [
+      {
+        type: 'steps',
+        items: [
+          'Open **Contacts** and choose **Scan a card**, or open **QR code & link** and choose **Scan someone**.',
+          'Choose **Take a photo** and photograph the card, badge or QR code. You can also choose an image you already have.',
+          'Check the details we filled in, fix anything that was misread, and add tags.',
+          'Choose **Save contact**. It appears in Contacts with the source **Card scan**.',
+        ],
+      },
+      { type: 'h', text: 'What it reads' },
+      {
+        type: 'list',
+        items: [
+          '**QR codes** with contact details (vCard or MECARD) are read exactly. This is the most accurate option.',
+          '**Printed cards and badges**: our AI card reader fills in the name, job title, company, email, phone, website and address.',
+          '**Kedak profiles**: scanning someone’s Kedak QR code or card opens their profile, so you can save them with details that stay up to date.',
+          '**Pasted text**: under **Paste text**, paste an email signature to fill in the form the same way.',
+        ],
+      },
+      {
+        type: 'tip',
+        text: 'Lay the card flat in good light and fill the frame. If a badge has a QR code, include it in the photo.',
+      },
+      { type: 'h', text: 'AI scans each month' },
+      {
+        type: 'p',
+        text: 'The Free plan includes **5 AI scans a month**; Pro and Team include **100** (per member on Team). QR codes with contact details and Kedak profiles don’t use an AI scan. The page shows how many you have left, and the allowance resets on the 1st of each month.',
+      },
+      {
+        type: 'p',
+        text: 'When your AI scans are used up, or the AI reader isn’t available, the card is read on your device instead. That works without an allowance but is less accurate, so check the details carefully. The first time, it downloads the reader (about 6 MB).',
+      },
+      {
+        type: 'note',
+        text: 'The photo is sent to our card reader to fill in the details, then discarded. It isn’t stored, and the reader doesn’t use it to train AI. Nothing is saved until you choose **Save contact**.',
+      },
+      { type: 'go', to: 'contact-scan', label: 'Scan a card' },
+    ],
+    related: ['contacts-leads/add-contacts-by-hand', 'contacts-leads/tags-and-notes'],
+  },
+  {
     slug: 'tags-and-notes',
     title: 'Organise with tags and private notes',
     summary: 'Group people by event, interest or follow-up, and remember the context.',

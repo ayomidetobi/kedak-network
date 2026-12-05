@@ -39,16 +39,38 @@ export const PLANS: PlanDefinition[] = [
 ]
 
 export type LimitKey =
-  'profiles' | 'contacts' | 'galleryImages' | 'teamSeats' | 'printCardDownloads'
+  'profiles' | 'contacts' | 'galleryImages' | 'teamSeats' | 'printCardDownloads' | 'cardScans'
 
 /**
  * `null` = unlimited. Change a number here to change the limit everywhere (and in the API's
- * connect_core/features.py). `printCardDownloads` is per calendar month (UTC), per member on Team.
+ * connect_core/features.py). `printCardDownloads` and `cardScans` (AI card scans) are per calendar
+ * month (UTC), per member on Team.
  */
 export const PLAN_LIMITS: Record<PlanKey, Record<LimitKey, number | null>> = {
-  free: { profiles: 1, contacts: 250, galleryImages: 0, teamSeats: 0, printCardDownloads: 0 },
-  pro: { profiles: 5, contacts: null, galleryImages: 24, teamSeats: 0, printCardDownloads: 30 },
-  team: { profiles: 3, contacts: null, galleryImages: 24, teamSeats: 10, printCardDownloads: 30 },
+  free: {
+    profiles: 1,
+    contacts: 250,
+    galleryImages: 0,
+    teamSeats: 0,
+    printCardDownloads: 0,
+    cardScans: 5,
+  },
+  pro: {
+    profiles: 5,
+    contacts: null,
+    galleryImages: 24,
+    teamSeats: 0,
+    printCardDownloads: 30,
+    cardScans: 100,
+  },
+  team: {
+    profiles: 3,
+    contacts: null,
+    galleryImages: 24,
+    teamSeats: 10,
+    printCardDownloads: 30,
+    cardScans: 100,
+  },
 }
 
 export const LIMIT_LABELS: Record<LimitKey, string> = {
@@ -57,6 +79,7 @@ export const LIMIT_LABELS: Record<LimitKey, string> = {
   galleryImages: 'Gallery images',
   teamSeats: 'Team seats',
   printCardDownloads: 'Print card downloads / month',
+  cardScans: 'AI card scans / month',
 }
 
 export function planByKey(key: PlanKey): PlanDefinition {

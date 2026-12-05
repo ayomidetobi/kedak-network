@@ -47,8 +47,8 @@ describe('ops access', () => {
     expect(opsHome('admin')).toEqual({ name: 'ops-overview' })
   })
 
-  it('gives production the cards pages only', () => {
-    expect(openable('production').sort()).toEqual(['ops-card', 'ops-cards'])
+  it('gives production the cards pages and the staff guide only', () => {
+    expect(openable('production').sort()).toEqual(['ops-card', 'ops-cards', 'ops-guide'])
   })
 
   it('gives ops everything except plans', () => {
@@ -59,8 +59,9 @@ describe('ops access', () => {
 
   it('gives admin every page', () => {
     expect(openable('admin')).toHaveLength(pageRoles.size)
-    // 13 original pages + Legal pages + Shop (products x3, orders x2, coupons x3, gifting).
-    expect(pageRoles.size).toBe(23)
+    // 13 original pages + Legal pages + Shop (products x3, orders x2, coupons x3, gifting) +
+    // the staff guide.
+    expect(pageRoles.size).toBe(24)
   })
 
   it('never redirects a role to a page it cannot open (no loops)', () => {

@@ -33,6 +33,7 @@ export const LIMIT_ORDER: LimitKey[] = [
   'galleryImages',
   'teamSeats',
   'printCardDownloads',
+  'cardScans',
 ]
 
 /** Value for a table cell: "Unlimited", "—" for none, or the number. */

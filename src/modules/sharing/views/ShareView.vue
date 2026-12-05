@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import { useToast } from 'primevue/usetoast'
 import ActionButton from '../../../components/ActionButton.vue'
@@ -18,14 +19,30 @@ import QrCode from '../components/QrCode.vue'
 import QrCustomizer from '../components/QrCustomizer.vue'
 import FeatureGate from '../../../features/FeatureGate.vue'
 import TableTent from '../components/TableTent.vue'
+import CardScanner from '../../connections/components/CardScanner.vue'
 import UsernameEditor from '../components/UsernameEditor.vue'
 import { useSelectedProfile } from '../composables/useSelectedProfile'
 import { downloadName, withSource } from '../utils/links'
 import { qrPng, qrSvg, type QrRenderStyle } from '../utils/qr'
 import type { TentData } from '../utils/tent'
 
-/** Share: QR code (customisable, downloadable), the profile link and its variants. */
+/**
+ * Share: two views. "My code" (default): the QR code (customisable, downloadable), the profile
+ * link and its variants. "Scan someone" (?view=scan): scan another person's card, badge or QR
+ * code into a contact (CardScanner, shared with contacts/scan).
+ */
 const toast = useToast()
+const route = useRoute()
+const router = useRouter()
+type ShareMode = 'code' | 'scan'
+const view = computed<ShareMode>(() => (route.query.view === 'scan' ? 'scan' : 'code'))
+const views: { value: ShareMode; label: string; icon: string }[] = [
+  { value: 'code', label: 'My code', icon: 'pi pi-qrcode' },
+  { value: 'scan', label: 'Scan someone', icon: 'pi pi-camera' },
+]
+function setView(next: ShareMode) {
+  void router.replace({ query: { ...route.query, view: next === 'scan' ? 'scan' : undefined } })
+}
 const { profiles, profileId, profile, isPending, error } = useSelectedProfile()
 const qrQuery = useQrStyle(profileId)
 const saveStyle = useSaveQrStyle()
@@ -146,9 +163,13 @@ const tentData = computed<TentData | null>(() =>
     <PageHeader
       eyebrow="KEDAK CONNECT / SHARE"
       title="QR code & link."
-      intro="Let people open your profile with a scan or a link. Scans are counted as QR visits in your analytics."
+      :intro="
+        view === 'scan'
+          ? 'Scan someone’s business card, badge or QR code and save them as a contact.'
+          : 'Let people open your profile with a scan or a link. Scans are counted as QR visits in your analytics.'
+      "
     >
-      <template #actions>
+      <template v-if="view === 'code'" #actions>
         <Button
           class="kedak-action"
           icon="pi pi-share-alt"
@@ -159,8 +180,25 @@ const tentData = computed<TentData | null>(() =>
       </template>
     </PageHeader>
 
+    <div class="ops-tabs sharing-view-tabs" role="tablist" aria-label="QR code">
+      <button
+        v-for="item in views"
+        :key="item.value"
+        type="button"
+        role="tab"
+        class="ops-tab"
+        :class="{ 'is-active': view === item.value }"
+        :aria-selected="view === item.value"
+        @click="setView(item.value)"
+      >
+        <i :class="item.icon" aria-hidden="true"></i> {{ item.label }}
+      </button>
+    </div>
+
+    <CardScanner v-if="view === 'scan'" />
+
     <NoticePanel
-      v-if="error"
+      v-else-if="error"
       title="Your profiles couldn’t load."
       tone="warning"
       icon="pi pi-exclamation-triangle"

@@ -269,7 +269,13 @@ const backdrop = computed(() => ({
         :account-id="data.accountId"
         :profile="profile"
       />
-      <QrDialog v-model:visible="qrOpen" :url="url" :name="profile.fullName" :slug="profile.slug" />
+      <QrDialog
+        v-model:visible="qrOpen"
+        :url="url"
+        :name="profile.fullName"
+        :slug="profile.slug"
+        :can-scan="!!ownProfile"
+      />
       <GalleryLightbox v-model:index="lightboxIndex" :images="profile.gallery" />
     </template>
   </div>

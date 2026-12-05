@@ -923,6 +923,11 @@
   gap: 12px;
 }
 
+/* Owner's QR dialog: "My code" / "Scan someone" */
+.profiles-qr-tabs.ops-tabs {
+  margin: 0 0 16px;
+}
+
 .profiles-qr img {
   width: min(100%, 280px);
   height: auto;
