@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import InputText from 'primevue/inputtext'
 import {
   QR_COPPER,
@@ -10,15 +10,23 @@ import {
   type QrStyle,
 } from '../../../services/sharing'
 
-/** QR code options: colour, background, error correction, Kedak mark and download size. */
-const props = withDefaults(defineProps<{ disabled?: boolean }>(), { disabled: false })
+/**
+ * QR code options: colour, background, error correction, Kedak mark and download size.
+ * `brand` (Pro and Team) adds "Brand colour" first; it's drawn in ink when too light to scan.
+ */
+const props = withDefaults(
+  defineProps<{ disabled?: boolean; brand?: string | null; brandScannable?: boolean }>(),
+  { disabled: false, brand: null, brandScannable: true },
+)
 const style = defineModel<QrStyle>({ required: true })
 
-const colours = [
+type ColourOption = { value: QrStyle['foreground']; label: string; swatch: string | null }
+const colours = computed<ColourOption[]>(() => [
+  ...(props.brand ? [{ value: 'brand' as const, label: 'Brand colour', swatch: props.brand }] : []),
   { value: 'ink', label: 'Ink', swatch: QR_INK },
   { value: 'copper', label: 'Kedak copper', swatch: QR_COPPER },
   { value: 'custom', label: 'Custom', swatch: null },
-] as const
+])
 
 const levels: { value: QrErrorCorrection; label: string; hint: string }[] = [
   { value: 'L', label: 'L', hint: 'Low (7%)' },
@@ -106,6 +114,13 @@ function toggleMark(on: boolean) {
           <small v-if="hexError" class="ops-field-error" role="alert">{{ hexError }}</small>
         </div>
       </div>
+      <p
+        v-if="style.foreground === 'brand' && brand && !brandScannable"
+        class="settings-note sharing-note-tight"
+      >
+        <i class="pi pi-info-circle" aria-hidden="true"></i>
+        <span>Your brand colour is too light to scan, so the code is drawn in ink.</span>
+      </p>
       <p v-if="style.foreground === 'custom'" class="settings-note sharing-note-tight">
         <i class="pi pi-info-circle" aria-hidden="true"></i>
         <span>Dark colours scan best. Keep strong contrast with the background.</span>

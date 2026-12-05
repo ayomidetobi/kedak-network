@@ -24,7 +24,7 @@ const profile = {
   email: 'demo@kedak.site',
   website: '',
   location: 'Lisbon, Portugal',
-  branding: { logoUrl: null },
+  branding: { logoUrl: null, accent: '#1f5fbf' },
   companyProfile: { name: '', website: '', logoUrl: null },
 }
 
@@ -48,7 +48,9 @@ vi.mock('../../../queries/printCard', () => ({
 vi.mock('../../../services/printCard', () => ({
   uploadCardBackground: (...args: unknown[]) => uploadSpy(...args),
 }))
-vi.mock('../../../features/useFeatures', () => ({ useFeatures: () => ({ plan: ref('team') }) }))
+vi.mock('../../../features/useFeatures', () => ({
+  useFeatures: () => ({ plan: ref('team'), ready: ref(true), can: () => true }),
+}))
 
 // The templates panel emits a template choice: the simplest way to change the design.
 const TemplatesStub = defineComponent({

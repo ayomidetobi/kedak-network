@@ -51,6 +51,7 @@ const remaining = computed(() => checklist.value.filter((item) => !item.done).le
 const quickActions = [
   { name: 'profiles', icon: 'pi pi-id-card', label: 'Edit profiles', text: 'Photo, links, media and branding' },
   { name: 'share', icon: 'pi pi-qrcode', label: 'Share', text: 'QR code, link and wallet pass' },
+  { name: 'contact-scan', icon: 'pi pi-camera', label: 'Scan a card', text: 'Business card, badge or QR code into a contact' },
   { name: 'contacts', icon: 'pi pi-user-plus', label: 'Contacts', text: 'Everyone you’ve connected with' },
   { name: 'email-signature', icon: 'pi pi-envelope', label: 'Email signature', text: 'Branded signature in minutes' },
   { name: 'analytics', icon: 'pi pi-chart-bar', label: 'Analytics', text: 'Views, clicks and leads' },
@@ -67,6 +68,7 @@ const quickActions = [
     >
       <template #actions>
         <Button as="router-link" :to="{ name: 'share' }" class="kedak-action" icon="pi pi-qrcode" label="Share my profile" />
+        <TextLink :to="{ name: 'contact-scan' }">Scan a card</TextLink>
       </template>
     </PageHeader>
 

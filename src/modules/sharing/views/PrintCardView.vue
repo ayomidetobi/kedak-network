@@ -30,6 +30,7 @@ import PrintCardFab from '../components/printCard/PrintCardFab.vue'
 import PrintCardSheet from '../components/printCard/PrintCardSheet.vue'
 import TemplatesPanel from '../components/printCard/TemplatesPanel.vue'
 import ProfilePicker from '../components/ProfilePicker.vue'
+import { useBrandColour } from '../composables/useBrandColour'
 import { useSelectedProfile } from '../composables/useSelectedProfile'
 import { loadImage } from '../utils/backgrounds'
 import { withSource } from '../utils/links'
@@ -107,6 +108,13 @@ function openPanel(panel: FabAction) {
 }
 
 // --- Working copy, history ----------------------------------------------------------------------
+const { ready: brandReady, branded, brand } = useBrandColour(profile)
+/** A fresh design: the default, with the brand colour as its accent on Pro and Team. */
+function newDesign(): PrintCardDesign {
+  const fresh = defaultDesign()
+  if (branded.value) fresh.colors.accent = brand.value
+  return fresh
+}
 const design = ref<PrintCardDesign>(defaultDesign())
 const history = new DesignHistory<PrintCardDesign>(JSON.stringify(design.value))
 const canUndo = ref(false)
@@ -130,12 +138,14 @@ let again = false
 const loadedFor = ref('')
 let lastSaved = ''
 watch(
-  () => [recordQuery.data.value, profileId.value] as const,
-  ([record, id]) => {
+  () => [recordQuery.data.value, profileId.value, brandReady.value] as const,
+  ([record, id, ready]) => {
     if (!record || !id || loadedFor.value === id || record.profileId !== id) return
+    // A new design starts with the brand colour as its accent, so wait until the plan is known.
+    if (!record.design && !ready) return
     flushSave()
     loadedFor.value = id
-    const next = record.design ? normaliseDesign(record.design, defaultDesign()) : defaultDesign()
+    const next = record.design ? normaliseDesign(record.design, defaultDesign()) : newDesign()
     design.value = next
     // A new design is not written until the first change.
     lastSaved = JSON.stringify(toApiDesign(next))
@@ -422,7 +432,7 @@ const moreItems = computed<MenuItem[]>(() => [
               'Reset this card to the default design? Your card text, images and colours go back to the defaults. You can undo this.',
             )
           ) {
-            update((draft) => Object.assign(draft, defaultDesign()))
+            update((draft) => Object.assign(draft, newDesign()))
           }
         },
       },
@@ -838,6 +848,7 @@ function sideLabel(side: SideKey) {
                   <ColorsPanel
                     v-else-if="panel === 'colors'"
                     :colors="design.colors"
+                    :brand="branded ? brand : null"
                     @change="
                       (patch, group) => update((draft) => Object.assign(draft.colors, patch), group)
                     "
@@ -905,6 +916,7 @@ function sideLabel(side: SideKey) {
           <ColorsPanel
             v-else-if="panel === 'colors'"
             :colors="design.colors"
+            :brand="branded ? brand : null"
             @change="(patch, group) => update((draft) => Object.assign(draft.colors, patch), group)"
           />
           <EditPanel

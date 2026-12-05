@@ -1,3 +1,4 @@
+import { isLight, mix, readableOn, shade, tint } from '../brand'
 import {
   cloneDesign,
   type CardAlign,
@@ -289,6 +290,22 @@ export function defaultDesign(): PrintCardDesign {
     },
     'ink',
   )
+}
+
+/**
+ * "Brand colour" preset (Pro and Team): the brand colour deepening to a shade, readable text,
+ * and a highlight that stands out on it.
+ */
+export function brandCardColors(brand: string): CardColors {
+  const background2 = shade(brand, isLight(brand) ? 0.18 : 0.45)
+  const text = readableOn(mix(brand, background2, 0.5))
+  return {
+    background: brand,
+    background2,
+    gradient: true,
+    text,
+    accent: text === '#ffffff' ? tint(brand, 0.7) : shade(brand, 0.6),
+  }
 }
 
 /** Colour presets for the Colors panel: [background, background2, text, accent]. */

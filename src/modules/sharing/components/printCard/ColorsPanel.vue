@@ -2,11 +2,21 @@
 import { computed } from 'vue'
 import { textContrastWarning } from '../../utils/printCard/color'
 import type { CardColors } from '../../utils/printCard/design'
-import { COLOR_PRESETS } from '../../utils/printCard/templates'
+import { COLOR_PRESETS, brandCardColors } from '../../utils/printCard/templates'
 import ColourField from './ColourField.vue'
 
-/** Background (solid or gradient), text and accent colours: presets plus custom hex. */
-const props = defineProps<{ colors: CardColors }>()
+/**
+ * Background (solid or gradient), text and accent colours: presets plus custom hex. `brand`
+ * (Pro and Team) adds a "Brand colour" preset first.
+ */
+const props = withDefaults(defineProps<{ colors: CardColors; brand?: string | null }>(), {
+  brand: null,
+})
+const presets = computed(() =>
+  props.brand
+    ? [{ label: 'Brand colour', colors: brandCardColors(props.brand) }, ...COLOR_PRESETS]
+    : COLOR_PRESETS,
+)
 const emit = defineEmits<{ change: [patch: Partial<CardColors>, group: string | null] }>()
 
 const isPreset = (preset: CardColors) =>
@@ -37,7 +47,7 @@ const warning = computed(() =>
       <span id="print-presets" class="people-label">Presets</span>
       <div class="print-presets" role="radiogroup" aria-labelledby="print-presets">
         <button
-          v-for="preset in COLOR_PRESETS"
+          v-for="preset in presets"
           :key="preset.label"
           type="button"
           role="radio"

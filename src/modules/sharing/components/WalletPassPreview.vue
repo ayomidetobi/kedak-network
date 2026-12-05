@@ -5,12 +5,14 @@ import BrandMark from '../../../components/BrandMark.vue'
 import SkeletonText from '../../../components/skeletons/SkeletonText.vue'
 import type { Profile } from '../../../types/network'
 import { initialsOf } from '../../../utils/format'
+import { useBrandColour } from '../composables/useBrandColour'
+import { readableOn, shade } from '../utils/brand'
 import QrCode from './QrCode.vue'
 
 /**
  * Mockup of the wallet pass: Apple's generic pass (header, primary, secondary fields, barcode)
- * or Google's generic pass (logo row, header, fields, barcode). Fixed brand colours, as the
- * real passes have, so it looks the same in light and dark mode.
+ * or Google's generic pass (logo row, header, fields, barcode). Coloured like the real passes:
+ * the brand colour on Pro and Team, Kedak copper otherwise, the same in light and dark mode.
  */
 const props = withDefaults(
   defineProps<{
@@ -24,6 +26,12 @@ const props = withDefaults(
 
 const name = computed(() => props.profile?.fullName || 'Your name')
 const company = computed(() => props.profile?.company || props.profile?.companyProfile.name || '')
+const { brand } = useBrandColour(() => props.profile)
+const passColours = computed(() => ({
+  '--pass-bg': brand.value,
+  '--pass-deep': shade(brand.value, 0.22),
+  '--pass-fg': readableOn(brand.value),
+}))
 const qrStyle = {
   foreground: '#171719',
   background: '#ffffff',
@@ -36,6 +44,7 @@ const qrStyle = {
   <figure
     class="wallet-pass"
     :class="`is-${kind}`"
+    :style="passColours"
     :aria-label="`${kind === 'apple' ? 'Apple' : 'Google'} Wallet pass preview`"
     :aria-busy="loading || undefined"
   >

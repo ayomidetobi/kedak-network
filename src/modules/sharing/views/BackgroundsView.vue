@@ -12,6 +12,7 @@ import { downloadFile } from '../../../utils/clipboard'
 import { profileUrl } from '../../../utils/format'
 import BackgroundCanvas from '../components/BackgroundCanvas.vue'
 import ProfilePicker from '../components/ProfilePicker.vue'
+import { useBrandColour } from '../composables/useBrandColour'
 import { useSelectedProfile } from '../composables/useSelectedProfile'
 import { BACKGROUND_TEMPLATES, loadImage, type BackgroundData } from '../utils/backgrounds'
 import { downloadName, withSource } from '../utils/links'
@@ -19,6 +20,13 @@ import { downloadName, withSource } from '../utils/links'
 /** Virtual backgrounds for video calls, drawn at 1920×1080 with the profile's details. */
 const toast = useToast()
 const { profiles, profileId, profile, isPending, error } = useSelectedProfile()
+const { branded, brand } = useBrandColour(profile)
+// "Brand" is offered on Pro and Team (and kept visible if it's the saved choice).
+const templates = computed(() =>
+  BACKGROUND_TEMPLATES.filter(
+    (item) => item.key !== 'brand' || branded.value || settings.value.template === 'brand',
+  ),
+)
 const settingsQuery = useBackgroundSettings(profileId)
 const save = useSaveBackgroundSettings()
 
@@ -78,6 +86,7 @@ const data = computed<BackgroundData | null>(() => {
     qrValue: withSource(profileUrl(current.slug), 'link'),
     photo: photo.value,
     logo: logo.value,
+    accent: brand.value,
   }
 })
 const loading = computed(() => isPending.value || settingsQuery.isPending.value || !data.value)
@@ -206,7 +215,7 @@ const tips = [
             <h2 id="bg-templates">Templates</h2>
             <div class="background-grid" role="radiogroup" aria-labelledby="bg-templates">
               <button
-                v-for="template in BACKGROUND_TEMPLATES"
+                v-for="template in templates"
                 :key="template.key"
                 type="button"
                 role="radio"

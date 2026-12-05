@@ -1,10 +1,16 @@
 import type { BackgroundSettings, BackgroundTemplate } from '../../../services/sharing'
+import { luminance } from '../../profiles/utils'
+import { KEDAK_COPPER, isLight, mix, readableOn, rgba, shade, tint } from './brand'
 import { drawMark, drawQr } from './qr'
 
 /**
  * Virtual backgrounds drawn on a 1920×1080 canvas. Details sit in the outer third (left or
  * right) so the person in the middle never covers them. Video apps mirror only your own
  * preview, so the text reads correctly for everyone else.
+ *
+ * `data.accent` is the brand colour (Pro and Team). It drives the "Brand" template and replaces
+ * the copper glows, rules and highlights in the others. Without it (or with copper) every
+ * template looks exactly as before.
  */
 export const BACKGROUND_WIDTH = 1920
 export const BACKGROUND_HEIGHT = 1080
@@ -19,6 +25,8 @@ export interface BackgroundData {
   qrValue: string
   photo: HTMLImageElement | null
   logo: HTMLImageElement | null
+  /** Brand colour (#rrggbb); Kedak copper when not given. */
+  accent?: string
 }
 
 interface Palette {
@@ -35,15 +43,16 @@ export const BACKGROUND_TEMPLATES: {
   label: string
   description: string
 }[] = [
-  { key: 'ink', label: 'Ink', description: 'Deep black with a copper glow' },
+  { key: 'brand', label: 'Brand', description: 'Your brand colour, deepening to a shade' },
+  { key: 'ink', label: 'Ink', description: 'Deep black with an accent glow' },
   { key: 'copper', label: 'Copper', description: 'Warm copper gradient' },
-  { key: 'light', label: 'Light minimal', description: 'Soft paper white, copper rule' },
+  { key: 'light', label: 'Light minimal', description: 'Soft paper white, accent rule' },
   { key: 'metal', label: 'Metal card', description: 'Brushed graphite with a Kedak card' },
   { key: 'office', label: 'Office', description: 'Soft, blurred studio tones' },
-  { key: 'night', label: 'Night', description: 'Midnight blue with copper light' },
+  { key: 'night', label: 'Night', description: 'Midnight blue with accent light' },
 ]
 
-const PALETTES: Record<BackgroundTemplate, Palette> = {
+const PALETTES: Record<Exclude<BackgroundTemplate, 'brand'>, Palette> = {
   ink: {
     text: '#fafafa',
     muted: '#b3b3bb',
@@ -88,7 +97,45 @@ const PALETTES: Record<BackgroundTemplate, Palette> = {
   },
 }
 
-function paintBackdrop(ctx: CanvasRenderingContext2D, template: BackgroundTemplate) {
+/** The brand template's gradient ends: light brands stay light, others deepen. */
+function brandStops(accent: string): [string, string] {
+  return [accent, shade(accent, isLight(accent) ? 0.2 : 0.55)]
+}
+
+/** A brand colour that stands out on a dark backdrop (near-black brands are lifted). */
+function onDark(accent: string): string {
+  return luminance(accent) < 0.08 ? tint(accent, 0.55) : accent
+}
+
+/** The palette for a template in the brand colour. */
+export function paletteFor(template: BackgroundTemplate, accent: string = KEDAK_COPPER): Palette {
+  if (template === 'brand') {
+    const [top, bottom] = brandStops(accent)
+    const text = readableOn(mix(top, bottom, 0.5))
+    return {
+      text,
+      muted: mix(text, top, 0.25),
+      accent: text,
+      qrPanel: '#ffffff',
+      qrInk: isLight(accent) ? '#171719' : shade(accent, 0.6),
+    }
+  }
+  const base = PALETTES[template]
+  if (accent.toLowerCase() === KEDAK_COPPER || template === 'copper') return base
+  const dark = template === 'ink' || template === 'metal' || template === 'night'
+  return {
+    ...base,
+    accent: dark ? tint(onDark(accent), 0.25) : isLight(accent) ? shade(accent, 0.45) : accent,
+  }
+}
+
+function paintBackdrop(
+  ctx: CanvasRenderingContext2D,
+  template: BackgroundTemplate,
+  accent: string = KEDAK_COPPER,
+) {
+  // Copper glows and rules become the brand colour (identical for copper).
+  const glow = (alpha: number) => rgba(onDark(accent), alpha)
   const W = BACKGROUND_WIDTH
   const H = BACKGROUND_HEIGHT
   const radial = (x: number, y: number, r: number, colour: string) => {
@@ -106,13 +153,23 @@ function paintBackdrop(ctx: CanvasRenderingContext2D, template: BackgroundTempla
   }
 
   switch (template) {
+    case 'brand': {
+      const [top, bottom] = brandStops(accent)
+      linear([
+        [0, top],
+        [1, bottom],
+      ])
+      radial(W * 0.85, H * 0.1, 820, rgba(tint(accent, 0.35), 0.28))
+      radial(W * 0.1, H * 1.05, 640, 'rgba(0,0,0,0.18)')
+      break
+    }
     case 'ink':
       linear([
         [0, '#18181b'],
         [1, '#0b0b0c'],
       ])
-      radial(W * 0.88, H * 0.05, 760, 'rgba(196,98,45,0.42)')
-      radial(W * 0.1, H * 1.05, 620, 'rgba(196,98,45,0.14)')
+      radial(W * 0.88, H * 0.05, 760, glow(0.42))
+      radial(W * 0.1, H * 1.05, 620, glow(0.14))
       break
     case 'copper':
       linear([
@@ -127,8 +184,8 @@ function paintBackdrop(ctx: CanvasRenderingContext2D, template: BackgroundTempla
         [0, '#fbfaf8'],
         [1, '#efece8'],
       ])
-      radial(W * 0.95, H * 0.0, 700, 'rgba(196,98,45,0.10)')
-      ctx.fillStyle = '#c4622d'
+      radial(W * 0.95, H * 0.0, 700, rgba(accent, 0.1))
+      ctx.fillStyle = accent
       ctx.fillRect(0, H - 14, W, 14)
       break
     case 'metal': {
@@ -173,14 +230,14 @@ function paintBackdrop(ctx: CanvasRenderingContext2D, template: BackgroundTempla
         [0, '#0f1a30'],
         [1, '#070b16'],
       ])
-      radial(W * 0.1, H * 0.0, 700, 'rgba(196,98,45,0.30)')
+      radial(W * 0.1, H * 0.0, 700, glow(0.3))
       radial(W * 0.9, H * 1.0, 820, 'rgba(56,92,160,0.30)')
       break
   }
 }
 
 /** A tilted Kedak card in the far corner (metal template). */
-function paintCard(ctx: CanvasRenderingContext2D, side: 'left' | 'right') {
+function paintCard(ctx: CanvasRenderingContext2D, side: 'left' | 'right', accent: string) {
   const width = 420
   const height = width / 1.586
   const cx = side === 'left' ? BACKGROUND_WIDTH - 300 : 300
@@ -202,7 +259,7 @@ function paintCard(ctx: CanvasRenderingContext2D, side: 'left' | 'right') {
   ctx.strokeStyle = 'rgba(153,153,166,0.45)'
   ctx.lineWidth = 2
   ctx.stroke()
-  drawMark(ctx, -width / 2 + 44, -height / 2 + 52, 46, '#c4622d')
+  drawMark(ctx, -width / 2 + 44, -height / 2 + 52, 46, onDark(accent))
   ctx.fillStyle = '#f2f2f5'
   ctx.font = '600 30px Inter, Arial, sans-serif'
   ctx.textBaseline = 'middle'
@@ -268,7 +325,8 @@ export function drawBackground(
   settings: BackgroundSettings,
   data: BackgroundData,
 ): void {
-  const palette = PALETTES[settings.template]
+  const accent = data.accent ?? KEDAK_COPPER
+  const palette = paletteFor(settings.template, accent)
   const W = BACKGROUND_WIDTH
   const H = BACKGROUND_HEIGHT
   const left = settings.position === 'left'
@@ -279,8 +337,8 @@ export function drawBackground(
 
   ctx.save()
   ctx.clearRect(0, 0, W, H)
-  paintBackdrop(ctx, settings.template)
-  if (settings.template === 'metal') paintCard(ctx, settings.position)
+  paintBackdrop(ctx, settings.template, accent)
+  if (settings.template === 'metal') paintCard(ctx, settings.position, accent)
 
   // Brand (top of the details column)
   ctx.textBaseline = 'middle'
@@ -288,7 +346,13 @@ export function drawBackground(
   ctx.font = '600 34px Inter, Arial, sans-serif'
   const brandWidth = 40 + 14 + ctx.measureText('kedak').width
   const brandX = left ? x : x + columnWidth - brandWidth
-  drawMark(ctx, brandX + 15, 120, 44, settings.template === 'copper' ? '#ffffff' : '#c4622d')
+  const markColour =
+    settings.template === 'copper' || settings.template === 'brand'
+      ? palette.text
+      : settings.template === 'light' || settings.template === 'office'
+        ? accent
+        : onDark(accent)
+  drawMark(ctx, brandX + 15, 120, 44, markColour)
   ctx.fillStyle = palette.text
   ctx.fillText('kedak', brandX + 44, 121)
 

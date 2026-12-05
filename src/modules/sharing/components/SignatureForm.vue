@@ -14,15 +14,34 @@ import {
 } from '../utils/signature'
 import SignatureImageField from './SignatureImageField.vue'
 
-/** Signature details (prefilled from the profile, all editable) and design options. */
-withDefaults(
-  defineProps<{ profile: Profile | null; errors?: Record<string, string>; disabled?: boolean }>(),
-  { errors: () => ({}), disabled: false },
+/**
+ * Signature details (prefilled from the profile, all editable) and design options. `brand`
+ * (Pro and Team) puts the brand colour first among the accents.
+ */
+const props = withDefaults(
+  defineProps<{
+    profile: Profile | null
+    errors?: Record<string, string>
+    disabled?: boolean
+    brand?: string | null
+  }>(),
+  { errors: () => ({}), disabled: false, brand: null },
 )
 const fields = defineModel<SignatureFields>('fields', { required: true })
 const design = defineModel<SignatureDesign>('design', { required: true })
 
-const ACCENTS = ['#c4622d', '#171719', '#1f3a5f', '#2f6b4f', '#6b3fa0']
+const BASE_ACCENTS = ['#c4622d', '#171719', '#1f3a5f', '#2f6b4f', '#6b3fa0']
+const accents = computed(() =>
+  props.brand
+    ? [
+        { value: props.brand, label: 'Brand colour' },
+        ...BASE_ACCENTS.filter((value) => value !== props.brand).map((value) => ({
+          value,
+          label: value,
+        })),
+      ]
+    : BASE_ACCENTS.map((value) => ({ value, label: value })),
+)
 
 const textFields: {
   key: 'fullName' | 'jobTitle' | 'company' | 'phone' | 'email' | 'website'
@@ -90,16 +109,17 @@ function toggleSocial(id: string, enabled: boolean) {
         <span id="sig-accent-label" class="people-label">Accent colour</span>
         <div class="signature-accents" role="radiogroup" aria-labelledby="sig-accent-label">
           <button
-            v-for="accent in ACCENTS"
-            :key="accent"
+            v-for="accent in accents"
+            :key="accent.value"
             type="button"
             role="radio"
             class="signature-accent"
-            :class="{ 'is-active': design.accent.toLowerCase() === accent }"
-            :style="{ background: accent }"
-            :aria-checked="design.accent.toLowerCase() === accent"
-            :aria-label="accent"
-            @click="design = { ...design, accent }"
+            :class="{ 'is-active': design.accent.toLowerCase() === accent.value }"
+            :style="{ background: accent.value }"
+            :aria-checked="design.accent.toLowerCase() === accent.value"
+            :aria-label="accent.label"
+            :title="accent.label"
+            @click="design = { ...design, accent: accent.value }"
           ></button>
           <input
             type="color"

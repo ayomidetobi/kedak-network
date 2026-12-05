@@ -59,6 +59,10 @@ export const sharing: HelpArticle[] = [
         type: 'note',
         text: 'Low contrast or very light colours can make a code hard to scan. When in doubt, keep it simple.',
       },
+      {
+        type: 'p',
+        text: '**Brand colour** uses the accent from your profile’s Branding tab, and it’s the starting colour on Pro and Team. If you change your accent later, the code follows it. The table card uses your brand colour too. If the colour is too light to scan, the code is drawn in ink.',
+      },
     ],
     related: ['sharing/qr-code-and-link', 'plans-billing/compare-plans'],
   },
@@ -125,7 +129,7 @@ export const sharing: HelpArticle[] = [
     body: [
       {
         type: 'p',
-        text: 'Virtual backgrounds are part of Pro and Team. Each one shows your name and a QR code to your profile.',
+        text: 'Virtual backgrounds are part of Pro and Team. Each one shows your name and a QR code to your profile. The **Brand** template uses the accent from your profile’s Branding tab, and the other templates pick up its highlights.',
       },
       {
         type: 'steps',

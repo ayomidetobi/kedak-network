@@ -607,37 +607,41 @@
   border-radius: 8px;
 }
 
-/* Apple generic pass: ink with copper glow, copper labels */
+/* Both passes are the brand colour (Kedak copper on Free), as the real passes are. The
+   variables come from WalletPassPreview (--pass-bg, --pass-deep, --pass-fg). */
+.wallet-pass {
+  --pass-soft: color-mix(in srgb, var(--pass-fg, #ffffff) 74%, transparent);
+}
+
+/* Apple generic pass: brand colour, readable text and labels */
 .wallet-pass.is-apple {
-  background:
-    radial-gradient(circle at 100% 0%, rgba(196, 98, 45, 0.45), transparent 55%),
-    linear-gradient(160deg, #1d1d20, #0d0d0f);
-  color: #f6f6f8;
+  background: linear-gradient(160deg, var(--pass-bg, #c4622d), var(--pass-deep, #9d4e24));
+  color: var(--pass-fg, #ffffff);
 }
 
 .wallet-pass.is-apple .brand-mark {
-  color: #c4622d;
+  color: var(--pass-fg, #ffffff);
 }
 
 .wallet-pass.is-apple small {
-  color: #e9a37a;
+  color: var(--pass-soft);
 }
 
 .wallet-pass.is-apple .wallet-pass-thumb.is-initials {
-  background: #fbf1ea;
-  color: #6b3a24;
+  background: var(--pass-fg, #ffffff);
+  color: var(--pass-deep, #9d4e24);
 }
 
 .wallet-pass.is-apple .wallet-pass-barcode small {
-  color: #b3b3bb;
+  color: var(--pass-soft);
 }
 
 /* Google generic pass: solid dark card, white text, rounded hero row */
 .wallet-pass.is-google {
   padding: 18px;
   border-radius: 20px;
-  background: #202124;
-  color: #ffffff;
+  background: var(--pass-bg, #c4622d);
+  color: var(--pass-fg, #ffffff);
   font-family: Roboto, Arial, sans-serif;
 }
 
@@ -656,18 +660,18 @@
   place-items: center;
   border-radius: 50%;
   background: #ffffff;
-  color: #c4622d;
+  color: var(--pass-bg, #c4622d);
 }
 
 .wallet-pass-g-header {
   display: grid;
   gap: 4px;
   padding-top: 8px;
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  border-top: 1px solid color-mix(in srgb, var(--pass-fg, #ffffff) 18%, transparent);
 }
 
 .wallet-pass-g-header small {
-  color: #bdc1c6;
+  color: var(--pass-soft);
   font-size: 12px;
   letter-spacing: 0;
 }
@@ -679,7 +683,7 @@
 }
 
 .wallet-pass.is-google .wallet-pass-fields small {
-  color: #bdc1c6;
+  color: var(--pass-soft);
   font-size: 11px;
   letter-spacing: 0;
 }
@@ -690,7 +694,7 @@
   gap: 12px;
   padding: 10px 12px;
   border-radius: 12px;
-  background: #c4622d;
+  background: var(--pass-deep, #9d4e24);
 }
 
 .wallet-pass-hero small {
@@ -699,8 +703,8 @@
 }
 
 .wallet-pass.is-google .wallet-pass-thumb.is-initials {
-  background: #ffffff;
-  color: #6b3a24;
+  background: var(--pass-fg, #ffffff);
+  color: var(--pass-deep, #9d4e24);
 }
 
 .wallet-badge {

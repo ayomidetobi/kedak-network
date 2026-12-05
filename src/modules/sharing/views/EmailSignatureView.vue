@@ -14,6 +14,7 @@ import ProfilePicker from '../components/ProfilePicker.vue'
 import SignatureForm from '../components/SignatureForm.vue'
 import SignatureInstall from '../components/SignatureInstall.vue'
 import SignaturePreview from '../components/SignaturePreview.vue'
+import { useBrandColour } from '../composables/useBrandColour'
 import { useSelectedProfile } from '../composables/useSelectedProfile'
 import { downloadName, withSource } from '../utils/links'
 import {
@@ -28,6 +29,7 @@ import {
 /** Email signature generator: fields, layout, live preview, copy / download and install steps. */
 const toast = useToast()
 const { profiles, profileId, profile, isPending, error } = useSelectedProfile()
+const { ready: brandReady, branded, brand } = useBrandColour(profile)
 const settingsQuery = useSignatureSettings(profileId)
 const save = useSaveSignatureSettings()
 
@@ -41,9 +43,17 @@ const loading = computed(() => isPending.value || settingsQuery.isPending.value 
 // Load saved settings, or start from the profile.
 let loadedFor = ''
 watch(
-  () => [profile.value, settingsQuery.data.value, settingsQuery.isPending.value] as const,
-  ([current, saved, pending]) => {
+  () =>
+    [
+      profile.value,
+      settingsQuery.data.value,
+      settingsQuery.isPending.value,
+      brandReady.value,
+    ] as const,
+  ([current, saved, pending, ready]) => {
     if (!current || pending || loadedFor === current.id) return
+    // A new signature starts in the brand colour, so wait until the plan is known.
+    if (!saved && !ready) return
     loadedFor = current.id
     errors.value = {}
     formError.value = ''
@@ -52,7 +62,7 @@ watch(
       design.value = { template: saved.template, accent: saved.accent, font: saved.font }
     } else {
       fields.value = signatureFieldsFromProfile(current)
-      design.value = { ...DEFAULT_DESIGN, accent: current.branding.accent || DEFAULT_DESIGN.accent }
+      design.value = { ...DEFAULT_DESIGN, accent: brand.value }
     }
   },
   { immediate: true },
@@ -190,6 +200,7 @@ function resetFromProfile() {
               :profile="profile"
               :errors="errors"
               :disabled="loading"
+              :brand="branded ? brand : null"
               :aria-busy="loading || undefined"
             />
             <p v-if="formError" class="upload-error" role="alert">

@@ -38,6 +38,7 @@ export const NAV_SECTIONS: NavSection[] = [
     title: 'Connections',
     items: [
       { name: 'contacts', label: 'Contacts', icon: 'pi pi-users' },
+      { name: 'contact-scan', label: 'Scan a card', icon: 'pi pi-camera' },
       { name: 'leads', label: 'Leads', icon: 'pi pi-inbox' },
       { name: 'tags', label: 'Tags', icon: 'pi pi-tags' },
       { name: 'analytics', label: 'Analytics', icon: 'pi pi-chart-bar' },

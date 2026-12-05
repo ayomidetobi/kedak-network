@@ -21,6 +21,7 @@ import FeatureGate from '../../../features/FeatureGate.vue'
 import TableTent from '../components/TableTent.vue'
 import CardScanner from '../../connections/components/CardScanner.vue'
 import UsernameEditor from '../components/UsernameEditor.vue'
+import { useBrandColour } from '../composables/useBrandColour'
 import { useSelectedProfile } from '../composables/useSelectedProfile'
 import { downloadName, withSource } from '../utils/links'
 import { qrPng, qrSvg, type QrRenderStyle } from '../utils/qr'
@@ -44,6 +45,13 @@ function setView(next: ShareMode) {
   void router.replace({ query: { ...route.query, view: next === 'scan' ? 'scan' : undefined } })
 }
 const { profiles, profileId, profile, isPending, error } = useSelectedProfile()
+const { branded, brand, scannable } = useBrandColour(profile)
+// The colour "Brand colour" draws in: only while branding is allowed and it scans on white.
+const qrBrand = computed(() => (branded.value && scannable.value ? brand.value : null))
+const resetStyle = computed<QrStyle>(() => ({
+  ...DEFAULT_QR_STYLE,
+  foreground: branded.value ? 'brand' : 'ink',
+}))
 const qrQuery = useQrStyle(profileId)
 const saveStyle = useSaveQrStyle()
 
@@ -90,7 +98,7 @@ onBeforeUnmount(() => clearTimeout(saveTimer))
 const url = computed(() => (profile.value ? profileUrl(profile.value.slug) : ''))
 const qrValue = computed(() => (url.value ? withSource(url.value, 'qr') : ''))
 const renderStyle = computed<QrRenderStyle>(() => ({
-  foreground: qrForeground(style.value),
+  foreground: qrForeground(style.value, qrBrand.value),
   background: style.value.background === 'white' ? '#ffffff' : null,
   errorCorrection: style.value.showMark ? 'H' : style.value.errorCorrection,
   mark: style.value.showMark,
@@ -153,6 +161,7 @@ const tentData = computed<TentData | null>(() =>
         displayUrl: `${window.location.host}/@${profile.value.slug}`,
         qrValue: qrValue.value,
         qrStyle: { ...renderStyle.value, background: '#ffffff' },
+        accent: brand.value,
       }
     : null,
 )
@@ -273,7 +282,12 @@ const tentData = computed<TentData | null>(() =>
               </div>
               <div class="sharing-qr-options">
                 <FeatureGate feature="sharing.qr-styling" mode="inline">
-                  <QrCustomizer v-model="style" :disabled="styleLoading" />
+                  <QrCustomizer
+                    v-model="style"
+                    :disabled="styleLoading"
+                    :brand="branded ? brand : null"
+                    :brand-scannable="scannable"
+                  />
                 </FeatureGate>
                 <p v-if="saveError" class="upload-error">
                   <i class="pi pi-exclamation-circle" aria-hidden="true"></i> {{ saveError }}
@@ -285,7 +299,7 @@ const tentData = computed<TentData | null>(() =>
                     label="Reset style"
                     compact
                     :disabled="styleLoading"
-                    @click="style = { ...DEFAULT_QR_STYLE }"
+                    @click="style = { ...resetStyle }"
                   />
                 </div>
               </div>

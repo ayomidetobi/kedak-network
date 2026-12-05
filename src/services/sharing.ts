@@ -26,7 +26,8 @@ export const QR_SIZES = [512, 1024, 2048] as const
 export type QrErrorCorrection = 'L' | 'M' | 'Q' | 'H'
 
 export interface QrStyle {
-  foreground: 'ink' | 'copper' | 'custom'
+  /** 'brand': the profile's brand colour (Pro and Team; ink otherwise or when too light). */
+  foreground: 'brand' | 'ink' | 'copper' | 'custom'
   /** Used when foreground is 'custom' (#rrggbb). */
   customColour: string
   background: 'white' | 'transparent'
@@ -52,8 +53,12 @@ export function isHexColour(value: string): boolean {
   return HEX_RULE.test(value)
 }
 
-/** The colour the QR modules are drawn in. */
-export function qrForeground(style: QrStyle): string {
+/**
+ * The colour the QR modules are drawn in. `brand` is the resolved brand colour when it may be
+ * used (branded and dark enough to scan), else null, and 'brand' falls back to ink.
+ */
+export function qrForeground(style: QrStyle, brand: string | null = null): string {
+  if (style.foreground === 'brand') return brand ?? QR_INK
   if (style.foreground === 'copper') return QR_COPPER
   if (style.foreground === 'custom' && isHexColour(style.customColour)) return style.customColour
   return QR_INK
@@ -104,7 +109,7 @@ export interface SignatureSettings {
 
 // --- Virtual backgrounds -----------------------------------------------------------------
 
-export type BackgroundTemplate = 'ink' | 'copper' | 'light' | 'metal' | 'office' | 'night'
+export type BackgroundTemplate = 'brand' | 'ink' | 'copper' | 'light' | 'metal' | 'office' | 'night'
 
 export interface BackgroundSettings {
   template: BackgroundTemplate
